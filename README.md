@@ -1,0 +1,196 @@
+# CTF Workbench
+
+A local crypto and reverse-engineering toolkit built for Joshva. Paste encoded text or inspect a challenge file, follow the evidence, and export a JSON report. The core needs only Python 3.10+; Python 3.11 or 3.12 is a practical choice when adding third-party libraries.
+
+## Start in two commands
+
+Extract the archive, open a terminal in the `ctf-workbench` folder, then run:
+
+```bash
+python3 -m ctf_workbench doctor
+python3 -m ctf_workbench serve
+```
+
+Open the **complete URL printed by the server**, including `#token=...`. The dashboard runs on your own computer at `127.0.0.1:8765`. Keep the terminal running; Ctrl+C stops it. Choose another port with `serve --port 8888`.
+
+No API key, account, package installation, or internet connection is required for built-in checks. External tools must be installed separately. The official project links in the dashboard open websites only when you click them.
+
+## What works
+
+| Area | Built-in checks | Result |
+| --- | --- | --- |
+| Automatic text triage | Base64, Base64url, Base32, hex, binary and decimal bytes; URL encoding, HTML entities, hex escapes, Morse, reversal, ROT1–25, ROT47 | Ranked candidates with the transformation chain |
+| XOR | Single-byte key search and known repeating-key XOR | Text, hex, key, flag candidates |
+| Classical crypto | Caesar search and known-key Vigenère encryption/decryption | Candidate plaintext |
+| Weak RSA | Small factors below 10000, perfect-square modulus, shared prime with a second modulus, Wiener’s attack, Fermat’s close-factor search, ciphertext GCD, exact low-exponent root | Recovered factors, private exponent when applicable, plaintext candidates |
+| Hashes | MD5/SHA-1/SHA-256/SHA-512 length hints; local wordlist matching via CLI | Algorithm-qualified dictionary match, not general hash reversal |
+| File analysis | SHA-256, entropy, ASCII/UTF-16LE strings with offsets, signature offsets, ZIP entry metadata, encoded-string triage | Evidence and candidate flags |
+| ELF | Class, architecture ID, entry point, ELF type, GNU_STACK, GNU_RELRO | Protection hints; presence of a symbol or flag is not proof of vulnerability |
+| External tools | Type-based automatic selection, explicit selection, timeouts and output bounds | Per-tool status, command, exit code and captured output |
+| Reporting | Browser download or CLI `--out` | Reproducible JSON evidence |
+
+Auto mode does not promise to identify every weakness or solve every challenge. It performs bounded checks and reports coverage. A secure cipher or properly padded RSA will not yield a solution just because the tool ran. Flag detection uses printable `prefix{...}` patterns with a prefix of 2–32 characters; flags in other formats require manual inspection. Matches, including plausible decoys, are candidates until the CTF accepts them.
+
+## Tool connections and GitHub projects
+
+These are **real subprocess adapters**. They run if their executable is installed and visible on PATH. Missing tools produce `missing`, not a successful check. Nonzero exits produce `error`. Some versions or file formats may not support a given invocation; inspect the captured output.
+
+| Adapter | Official project | Use |
+| --- | --- | --- |
+| `file` | https://www.darwinsys.com/file/ | File identification |
+| `readelf`, `objdump`, `nm` | https://sourceware.org/binutils/ | ELF metadata, disassembly and symbols |
+| `rabin2`, `radare2` | https://github.com/radareorg/radare2 | Binary information and function analysis |
+| `ghidra` | https://github.com/NationalSecurityAgency/ghidra | Headless analysis and decompilation through the included Java script |
+| `binwalk` | https://github.com/ReFirmLabs/binwalk | Signature scanning; extraction is not enabled |
+| `exiftool` | https://exiftool.org/ | Metadata |
+| `zsteg` | https://github.com/zed-0xff/zsteg | PNG/BMP steganography checks |
+| `ropgadget` | https://github.com/JonathanSalwan/ROPgadget | ROP gadget listing |
+| `tshark` | https://www.wireshark.org/ | Capture summaries with name resolution disabled |
+| `rsactftool` | https://github.com/RsaCtfTool/RsaCtfTool | Wiener attack on an uploaded RSA public-key file |
+
+Companions are distinguished from runnable adapters:
+
+- [CyberChef](https://gchq.github.io/CyberChef/): browser companion; not embedded or called by the core.
+- [pwntools](https://github.com/Gallopsled/pwntools): installation detection and the static `examples/pwntools_inspect.py` helper.
+- [angr](https://github.com/angr/angr): installation detection and the opt-in `examples/angr_solve.py` symbolic-execution template; provide success/failure addresses from your analysis.
+- [pwndbg](https://github.com/pwndbg/pwndbg): debugger companion; not launched automatically.
+- RsaCtfTool supports many additional attacks beyond this adapter. Follow its upstream documentation for those workflows.
+
+This project contains original orchestration and analysis code. It does not bundle copies of these repositories or their binaries. Third-party tools retain their own licenses. Optional adapters beyond the locally available binutils and file utilities were not end-to-end verified in the development environment.
+
+## Optional setup on Linux
+
+Review and run `./install-tools.sh` to install basic `file`, binutils and ExifTool packages on Ubuntu/Debian or Fedora. It uses sudo and your package manager. You can instead install them yourself:
+
+```bash
+# Ubuntu / Debian
+sudo apt-get update
+sudo apt-get install file binutils libimage-exiftool-perl
+
+# Fedora
+sudo dnf install file binutils perl-Image-ExifTool
+```
+
+For Python companion libraries and ROPgadget, use a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install '.[extras]'
+python -m ctf_workbench doctor
+```
+
+The extras contain pwntools, angr, pyelftools, PyCryptodome and ROPgadget. They are optional; dependency compatibility varies by Python version and platform. They do not install Ghidra, radare2, Binwalk, RsaCtfTool, Ruby zsteg, or Wireshark. Use the official project instructions linked above for those tools. Ghidra also needs the Java version required by your Ghidra release.
+
+```bash
+export GHIDRA_HOME=/absolute/path/to/your/ghidra
+python3 -m ctf_workbench tool ghidra ./challenge --timeout 180 --out ghidra.json
+```
+
+Ghidra creates a temporary project and prints up to 150 decompiled functions; decompilation is limited to 10 seconds per function and the whole subprocess is bounded by `--timeout`. It does not run the challenge program.
+
+Linux is the primary platform for the external-tool workflow. The standard-library core can also run on other platforms; the installer and Ghidra launcher adapter are Linux-oriented.
+
+## CLI examples
+
+```bash
+# Layered decoding: the output preserves the path to each flag candidate
+python3 -m ctf_workbench crypto --file examples/layered.txt --depth 3 --out layered-report.json
+
+# Hex-encoded single-byte XOR example
+python3 -m ctf_workbench crypto --file examples/xor.txt
+
+# File triage, with type-based automatic external checks
+python3 -m ctf_workbench analyze examples/sample.bin --auto-tools --out sample-report.json
+
+# Binary triage with specific adapters
+python3 -m ctf_workbench analyze ./challenge --tools readelf objdump nm --out reverse-report.json
+
+# Known toy RSA: recovers factors 61 and 53; plaintext is A
+python3 -m ctf_workbench rsa --n 3233 --e 17 --c 2790
+
+# Shared-prime check: supply a second modulus
+python3 -m ctf_workbench rsa --n 1000000016000000063 --e 65537 --other-n 1000000040000000231
+
+# Public-key-file adapter (requires installed RsaCtfTool executable)
+python3 -m ctf_workbench tool rsactftool ./public.pem --timeout 60
+
+# Known repeating-key XOR and Vigenere
+python3 -m ctf_workbench xor --hex 242e232539362731363f --key-hex 42
+python3 -m ctf_workbench vigenere 'LXFOPV EF RNHR' --key LEMON
+
+# Local hash/wordlist comparison
+python3 -m ctf_workbench hash YOUR_HASH --algorithm sha256 --wordlist words.txt
+```
+
+CLI RSA integers accept decimal or `0x` hexadecimal. `--p` or `--q` supplies a known nontrivial factor. This is textbook two-prime RSA arithmetic: padded plaintext is not automatically unpadded, noninvertible exponents are reported, and composite factors do not trigger the two-prime totient formula.
+
+## Example reverse engineering workflow
+
+```bash
+# Recreate the included toy challenges if desired
+python3 examples/make_challenges.py
+
+# Compile the harmless demo, then inspect it without running it
+cc -O0 -o /tmp/ctf-demo examples/reverse_demo.c
+python3 -m ctf_workbench analyze /tmp/ctf-demo --auto-tools --out reverse-demo-report.json
+```
+
+Start with flag candidates and string offsets. Inspect `strcmp` and references in the disassembly or decompiler. The bundled example includes a comparison and flag string deliberately; real challenges often compute a flag only at runtime and require manual analysis.
+
+Optional helpers:
+
+```bash
+python examples/pwntools_inspect.py /tmp/ctf-demo
+python examples/angr_solve.py ./challenge 0xSUCCESS_ADDRESS --avoid 0xFAILURE_ADDRESS
+```
+
+The angr example requires real addresses and a suitable input model; it is a starting template, not automatic general binary solving. Symbolic execution can run for a long time; interrupt it as needed.
+
+## Bounds and coverage
+
+- Maximum file size: 16 MiB. Raw flag scanning covers all loaded bytes.
+- Text crypto input: 8 KiB of UTF-8; depth 1–5; each layer retains at most 24 structured decodings plus 16 ranked transforms.
+- XOR search inspects the first 4096 bytes of selected sources. A flag beyond that prefix may be missed.
+- File triage returns at most 2000 ASCII and 500 UTF-16LE strings. It tries decoding the whole text when at most 8 KiB and selected encoding-like strings, up to 16 sources total.
+- Embedded signatures are hints, not verified embedded files; up to 30 offsets per signature.
+- ZIP members are listed (first 200), not decompressed, decrypted, or scanned recursively.
+- RSA inputs are capped at 8192 bits; Fermat uses 20000 iterations. Small-factor and low-exponent searches have the limits stated in the report. Probable-prime checks are not formal primality proofs.
+- External-tool execution defaults to 25 seconds; CLI maximum is 180 seconds. Returned output is capped at 200000 bytes; a monitored 2 MiB output budget terminates an overly chatty tool. Temporary output can briefly overshoot between polls. On POSIX the process group is killed on timeout.
+- Dashboard runs at most two analysis jobs concurrently. The auto-tools option selects checks by magic bytes and overrides individual selections; uncheck it to select tools yourself.
+- Reports disclose missing, failed, timed-out, or truncated tools. A check that did not run provides no evidence of absence.
+
+The dashboard binds to loopback and uses a per-session token, Host/Origin checks, fixed subprocess argument lists, and text-only rendering of results. It does not upload challenges to external analysis services, install third-party tools automatically, extract archives, or launch uploaded executables. External parsers still handle untrusted bytes: this application is **not an OS sandbox**. Use your CTF VM for unfamiliar challenge files.
+
+## Verification
+
+```bash
+python3 -m unittest discover -s tests -v
+
+# Optional browser workflow checks
+python3 -m pip install playwright
+python3 -m playwright install chromium
+python3 tests/ui_smoke.py
+```
+
+Development validation: 41 core tests passed, and a compiled ELF demo was inspected successfully with file, readelf, objdump, and nm. The optional browser smoke test could not run in the development environment because its Chromium binary was unavailable; it is provided for local verification. The Ghidra, radare2, Binwalk, zsteg, RsaCtfTool, ROPgadget and tshark adapters require verification against your installed versions.
+
+The core suite covers known-answer crypto/RSA cases, nested encodings, XOR, file flags, synthetic ELF headers, ZIP metadata, a real file-tool invocation, process timeout, HTTP authorization, malformed uploads and invalid inputs. The browser smoke script checks crypto decoding, report download, RSA, file upload with auto tools, safe result rendering, and mobile width.
+
+## Project layout
+
+```text
+ctf_workbench/
+  crypto.py             crypto helpers and weak RSA checks
+  analysis.py           file triage and evidence collection
+  tools.py              fixed external-tool adapters and availability checks
+  server.py             loopback dashboard API
+  __main__.py           CLI
+  web/index.html        responsive local dashboard
+  ghidra_scripts/       headless decompiler export script
+examples/               reproducible sample challenges and optional helpers
+tests/                  standard-library tests and optional Playwright smoke test
+```
+
+MIT license applies to this workbench's code; see LICENSE.
