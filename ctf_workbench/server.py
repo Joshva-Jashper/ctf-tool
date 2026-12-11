@@ -10,7 +10,7 @@ import threading
 import urllib.parse
 from .analysis import inspect_file, MAX_FILE
 from .crypto import auto_crypto, rsa_triage, xor_bytes, vigenere
-from .tools import doctor
+from .tools import WORKLOADS, doctor
 
 MAX_REQUEST=23*1024*1024
 
@@ -38,7 +38,9 @@ def make_handler(token,port):
             if self.path=='/':return self.respond(200,(Path(__file__).parent/'web'/'index.html').read_bytes(),'text/html; charset=utf-8')
             if self.path=='/api/doctor':
                 if not self.authorized():return self.respond(403,{'error':'Open the complete startup URL including its token fragment'})
-                return self.respond(200,doctor())
+                inventory = doctor()
+                inventory['workloads'] = WORKLOADS
+                return self.respond(200,inventory)
             self.respond(404,{'error':'Not found'})
         def do_POST(self):
             if not self.valid_host() or not self.authorized():return self.respond(403,{'error':'Unauthorized'})
@@ -67,14 +69,15 @@ def make_handler(token,port):
                     tools=request.get('tools',[])
                     if not isinstance(tools,list) or len(tools)>6:raise ValueError('Choose up to six external tools per job')
                     from .tools import TOOLS
-                    if any(x not in TOOLS and x!='ghidra' for x in tools):raise ValueError('Unknown tool')
+                    if any(not isinstance(x, str) or (x not in TOOLS and x != 'ghidra') for x in tools):raise ValueError('Unknown tool')
                     # Keep only suffix; user-supplied filenames never become executable paths.
                     suffix=Path(str(request.get('name','sample.bin'))).suffix
                     if len(suffix)>12 or not all(c.isalnum() or c=='.' for c in suffix):suffix='.bin'
                     with tempfile.TemporaryDirectory(prefix='ctf-upload-') as directory:
                         path=Path(directory)/('sample'+suffix);path.write_bytes(blob)
                         result = inspect_file(path, 'auto' if request.get('auto_tools') else tools,
-                                              flag_prefix=request.get('flag_prefix'))
+                                              flag_prefix=request.get('flag_prefix'),
+                                              workload=request.get('workload'))
                         result['file']=str(request.get('name','sample.bin'))
                 else:return self.respond(404,{'error':'Not found'})
                 self.respond(200,result)

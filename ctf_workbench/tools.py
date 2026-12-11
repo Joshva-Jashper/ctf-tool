@@ -21,6 +21,8 @@ TOOLS = {
  'zsteg': ('zsteg',[],'https://github.com/zed-0xff/zsteg','PNG/BMP steganography checks'),
  'ropgadget': ('ROPgadget',['--binary'],'https://github.com/JonathanSalwan/ROPgadget','ROP gadgets'),
  'rsactftool': ('RsaCtfTool',['--private','--attack','wiener','--publickey'],'https://github.com/RsaCtfTool/RsaCtfTool','Wiener attack on an RSA public-key file'),
+ 'openssl': ('openssl', ['pkey', '-pubin', '-text_pub', '-noout', '-in'],
+             'https://docs.openssl.org/3.0/man1/openssl-pkey/', 'Inspect PEM public key parameters'),
  'tshark': ('tshark',['-n','-r'],'https://www.wireshark.org/','Packet summaries without DNS resolution'),
 }
 REFERENCES = [
@@ -92,3 +94,21 @@ def recommended_tools(data):
     elif data[:4] in (b'\xd4\xc3\xb2\xa1',b'\xa1\xb2\xc3\xd4',b'\x0a\x0d\x0d\x0a'):selected+=['tshark']
     else:selected+=['binwalk']
     return selected
+
+
+WORKLOADS = {
+    'all': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark', 'readelf', 'objdump', 'nm', 'openssl'),
+    'forensics': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark'),
+    'reverse': ('file', 'readelf', 'objdump', 'nm'),
+    'crypto': ('openssl',),
+}
+
+
+def workload_tools(data, workload):
+    available = WORKLOADS[workload]
+    matching = recommended_tools(data)
+    if data.startswith(b'MZ'):
+        matching += ['objdump', 'nm']
+    if data.lstrip()[:100].startswith((b'-----BEGIN PUBLIC KEY-----', b'-----BEGIN RSA PUBLIC KEY-----')):
+        matching.append('openssl')
+    return [name for name in matching if name in available and shutil.which(TOOLS[name][0])]

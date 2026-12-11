@@ -6,10 +6,12 @@ import http.client
 import json
 from pathlib import Path
 import struct
+import tarfile
 import tempfile
 import threading
 import unittest
 import zipfile
+import zlib
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 from ctf_workbench.crypto import auto_crypto, rsa_triage, vigenere, xor_bytes, hash_lookup, root, wiener, probable_prime
@@ -128,6 +130,70 @@ class FileTests(unittest.TestCase):
         self.assertFalse(report['coverage']['archive_members_scanned'])
         self.assertEqual(report['archive']['entry_count'], 1)
 
+    def test_png_text_and_filtered_red_channel(self):
+        def chunk(kind, value):
+            return struct.pack('>I', len(value)) + kind + value + struct.pack('>I', zlib.crc32(kind + value))
+
+        message = b'flag{red_channel}'
+        pixels = bytearray()
+        for byte in message:
+            for index in range(7, -1, -1):
+                pixels.extend((80 | ((byte >> index) & 1), 120, 180))
+        # Store the row using PNG Sub filtering.
+        filtered = bytes((value - (pixels[i - 3] if i >= 3 else 0)) & 255 for i, value in enumerate(pixels))
+        header = struct.pack('>IIBBBBB', len(message) * 8, 1, 8, 2, 0, 0, 0)
+        text = b'clue\0\0' + zlib.compress(base64.b64encode(b'flag{metadata_layer}'))
+        png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) + chunk(b'zTXt', text)
+               + chunk(b'IDAT', zlib.compress(b'\1' + filtered)) + chunk(b'IEND', b''))
+        report = self.analyze_bytes(png, workload='forensics')
+        hits = {item['flag']: item['path'] for item in report['flag_candidates']}
+        self.assertEqual(hits['flag{red_channel}'], ['PNG R LSB'])
+        self.assertEqual(hits['flag{metadata_layer}'], ['PNG zTXt at byte 33', 'base64'])
+        self.assertEqual(report['coverage']['png_text_chunks_scanned'], 1)
+        self.assertEqual(report['coverage']['png_pixel_streams_scanned'], 4)
+        self.assertEqual(report['external_tools'], [])
+
+    def test_nested_tar_gzip_base64(self):
+        buffer = BytesIO()
+        with tarfile.open(fileobj=buffer, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+            clue = base64.b64encode(b'flag{tar_payload}')
+            entry = tarfile.TarInfo('../../notes.txt')
+            entry.size = len(clue)
+            archive.addfile(entry, BytesIO(clue))
+            link = tarfile.TarInfo('ignored')
+            link.type = tarfile.SYMTYPE
+            link.linkname = '../../notes.txt'
+            archive.addfile(link)
+        report = self.analyze_bytes(gzip.compress(buffer.getvalue()))
+        hit = next(item for item in report['flag_candidates'] if item['flag'] == 'flag{tar_payload}')
+        self.assertEqual(hit['path'], ['gzip at byte 0', 'TAR member ../../notes.txt', 'base64'])
+        self.assertEqual(report['coverage']['tar_members_scanned'], 1)
+        self.assertEqual(report['coverage']['tar_members_skipped'], 1)
+
+    def test_reverse_workload_reads_pe_header(self):
+        dos = bytearray(64)
+        dos[:2] = b'MZ'
+        struct.pack_into('<I', dos, 60, 64)
+        header = b'PE\0\0' + struct.pack('<HHIIIHH', 0x8664, 3, 0, 0, 0, 20, 0x2000)
+        optional = struct.pack('<H14xI', 0x20b, 0x1000)
+        report = self.analyze_bytes(bytes(dos) + header + optional, workload='reverse')
+        self.assertEqual(report['type'], 'PE')
+        self.assertEqual(report['workloads']['reverse']['pe'], {
+            'machine': '0x8664', 'sections': 3, 'kind': 'DLL', 'bits': 64, 'entry_rva': '0x1000',
+        })
+
+    def test_public_key_adapter_only_on_matching_workload(self):
+        key = b'-----BEGIN PUBLIC KEY-----\n'
+        with patch('ctf_workbench.tools.shutil.which', return_value='/installed'), patch(
+            'ctf_workbench.analysis.run_tool', return_value={'tool': 'openssl', 'status': 'ok'},
+        ) as run:
+            report = self.analyze_bytes(key, external='auto', workload='crypto')
+            self.assertEqual(report['coverage']['external_checks_ok'], ['openssl'])
+            self.assertEqual(run.call_args.args[0], 'openssl')
+            run.reset_mock()
+            self.analyze_bytes(key, external='auto', workload='reverse')
+            self.assertEqual(run.call_args.args[0], 'file')
+
     def test_elf_hardening(self):
         ident=b'\x7fELF'+bytes([2,1,1])+b'\0'*9
         header=struct.pack('<HHIQQQIHHHHHH',3,62,1,0x1000,64,0,0,64,56,2,64,0,0)
@@ -184,6 +250,20 @@ class ServerTests(unittest.TestCase):
         self.assertEqual([hit['flag'] for hit in hits], ['MyCTF{expected}'])
         self.assertEqual(hits[0]['path'][-1], 'base64')
         status, _ = self.request('/api/analyze', {'data': 'YQ==', 'flag_prefix': '.*'})
+        self.assertEqual(status, 400)
+
+    def test_file_upload_uses_workload_and_installed_tools_only(self):
+        blob = base64.b64encode(base64.b64encode(b'flag{workload}')).decode()
+        with patch('ctf_workbench.tools.shutil.which', return_value=None):
+            status, body = self.request('/api/analyze', {
+                'data': blob, 'name': 'clue.txt', 'workload': 'forensics', 'auto_tools': True,
+            })
+        self.assertEqual(status, 200)
+        report = json.loads(body)
+        self.assertEqual(report['workload'], 'forensics')
+        self.assertEqual(report['flag_candidates'][0]['flag'], 'flag{workload}')
+        self.assertEqual(report['external_tools'], [])
+        status, _ = self.request('/api/analyze', {'data': blob, 'workload': 'crypto', 'tools': ['nm']})
         self.assertEqual(status, 400)
 
     def test_invalid_base64(self):self.assertEqual(self.request('/api/analyze',{'data':'%%%','name':'x'})[0],400)

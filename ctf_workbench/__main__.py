@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from .analysis import inspect_file
 from .crypto import auto_crypto, rsa_triage, xor_bytes, vigenere, hash_lookup
-from .tools import doctor, run_tool, TOOLS
+from .tools import WORKLOADS, doctor, run_tool, TOOLS
 
 def main():
     parser=argparse.ArgumentParser(prog='ctf-workbench',description='Local crypto and reverse-engineering CTF workbench')
@@ -11,6 +11,7 @@ def main():
     sub.add_parser('doctor',help='Show installed tools and official source links')
     web=sub.add_parser('serve',help='Launch local dashboard');web.add_argument('--port',type=int,default=8765)
     scan=sub.add_parser('analyze',help='Automatic static file triage');scan.add_argument('file');scan.add_argument('--tools',nargs='*',choices=list(TOOLS)+['ghidra'],default=[]);scan.add_argument('--no-decode',action='store_true',help='Skip decoding and member scans');scan.add_argument('--auto-tools',action='store_true',help='Choose external checks by file type, reporting missing tools')
+    scan.add_argument('--workload', choices=WORKLOADS, help='Use a file-analysis workload and its tool allowlist')
     scan.add_argument('--flag-prefix', help='Match this exact prefix before the opening brace')
     crypto=sub.add_parser('crypto',help='Layered automatic decoding');crypto.add_argument('text',nargs='?');crypto.add_argument('--file');crypto.add_argument('--depth',type=int,default=3)
     rsa=sub.add_parser('rsa',help='Weak textbook RSA checks')
@@ -29,7 +30,7 @@ def main():
         if args.command=='doctor':result=doctor()
         elif args.command=='analyze':
             selected = 'auto' if args.auto_tools else args.tools
-            result = inspect_file(args.file, selected, not args.no_decode, flag_prefix=args.flag_prefix)
+            result = inspect_file(args.file, selected, not args.no_decode, flag_prefix=args.flag_prefix, workload=args.workload)
         elif args.command=='crypto':
             if args.file:
                 with open(args.file,encoding='utf-8') as f:text=f.read(32769)

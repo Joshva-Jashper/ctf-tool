@@ -6,10 +6,12 @@ import hashlib
 from io import BytesIO
 import re
 import string
+import tarfile
 import zipfile
 import zlib
 
 from .crypto import FLAG_BODY, MAX_TEXT, structured_transforms
+from .png import PNG_MAGIC, png_payloads
 
 MAX_DEPTH = 5
 MAX_STATES = 256
@@ -20,6 +22,7 @@ MAX_EXPANDED_BYTES = 8 * 1024 * 1024
 MAX_CANDIDATES = 100
 MAX_GZIP_STREAMS = 16
 MAX_GUESSES = 128
+MAX_PNG_FILES = 8
 ZIP_METHODS = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
 GZIP_MAGIC = b'\x1f\x8b\x08'
 WIDE_STRINGS = (
@@ -43,6 +46,10 @@ ROT47 = bytes((33 + (n - 33 + 47) % 94) if 33 <= n <= 126 else n for n in range(
 XOR_TABLES = [bytes(n ^ key for n in range(256)) for key in range(1, 256)]
 
 
+def evidence_rank(path):
+    return sum(step.startswith(('ZIP member ', 'TAR member ', 'gzip at byte ', 'PNG ')) for step in path)
+
+
 @dataclass
 class Payload:
     data: bytes
@@ -62,7 +69,7 @@ class FileFlagSearch:
         )
         self.prefix = prefix
         self.pending = deque([Payload(data, (), 0)])
-        self.seen = {(hashlib.sha256(data).digest(), True): 0}
+        self.seen = {(hashlib.sha256(data).digest(), True): (0, 0)}
         self.sources_seen = {}
         self.hits = {}
         self.limits = set()
@@ -70,6 +77,13 @@ class FileFlagSearch:
         self.archive_members = 0
         self.members_checked = 0
         self.members_skipped = 0
+        self.tar_members_checked = 0
+        self.tar_members_scanned = 0
+        self.tar_members_skipped = 0
+        self.png_files = 0
+        self.png_coverage = {
+            'png_text_chunks_scanned': 0, 'png_pixel_streams_scanned': 0, 'png_skipped': set(),
+        }
         self.gzip_streams = 0
         self.gzip_scanned = 0
         self.expanded_bytes = 0
@@ -85,9 +99,10 @@ class FileFlagSearch:
             matches = literal_matches(data)
         for offset, candidate in matches:
             flag = candidate.decode('ascii')
-            if flag in self.hits:
+            previous = self.hits.get(flag)
+            if previous is not None and evidence_rank(previous['path']) >= evidence_rank(path):
                 continue
-            if len(self.hits) >= MAX_CANDIDATES:
+            if previous is None and len(self.hits) >= MAX_CANDIDATES:
                 self.limits.add('flag candidates')
                 break
             self.hits[flag] = {
@@ -98,9 +113,10 @@ class FileFlagSearch:
         if not data:
             return
         key = (hashlib.sha256(data).digest(), whole)
-        if key in self.seen and self.seen[key] <= depth:
+        rank = (evidence_rank(path), -depth)
+        if key in self.seen and self.seen[key] >= rank:
             return
-        if len(self.seen) >= MAX_STATES:
+        if len(self.seen) >= MAX_STATES or self.states_scanned + len(self.pending) >= MAX_STATES:
             self.limits.add('decoded states')
             return
         if charge:
@@ -108,7 +124,7 @@ class FileFlagSearch:
                 self.limits.add('derived bytes')
                 return
             self.expanded_bytes += len(data)
-        self.seen[key] = depth
+        self.seen[key] = rank
         self.pending.append(Payload(data, path, depth, whole))
 
     def zip_members(self, payload, decode):
@@ -162,6 +178,64 @@ class FileFlagSearch:
             if not payload.path:
                 self.archive = {'error': str(exc)}
 
+    def tar_members(self, payload):
+        if payload.data[257:262] != b'ustar':
+            return
+        try:
+            with tarfile.open(fileobj=BytesIO(payload.data), mode='r:') as archive:
+                for item in archive:
+                    if self.tar_members_checked >= MAX_MEMBERS:
+                        self.limits.add('TAR member count')
+                        break
+                    self.tar_members_checked += 1
+                    if item.type not in (tarfile.REGTYPE, tarfile.AREGTYPE) or item.sparse:
+                        self.tar_members_skipped += 1
+                        continue
+                    limit = self.member_limit()
+                    if item.size < 0 or item.size > limit:
+                        self.limits.add('TAR member or derived bytes')
+                        self.tar_members_skipped += 1
+                        continue
+                    member = archive.extractfile(item)
+                    if member is None:
+                        self.tar_members_skipped += 1
+                        continue
+                    with member:
+                        try:
+                            data = member.read(limit + 1)
+                        except (OSError, tarfile.TarError):
+                            self.tar_members_skipped += 1
+                            continue
+                    if len(data) != item.size:
+                        self.tar_members_skipped += 1
+                        continue
+                    self.tar_members_scanned += 1
+                    self.expanded_bytes += len(data)
+                    path = (*payload.path, f'TAR member {item.name}')
+                    self.collect(data, path)
+                    self.enqueue(data, path, payload.depth + 1, charge=False)
+        except (OSError, tarfile.TarError, ValueError, OverflowError):
+            self.tar_members_skipped += 1
+
+    def member_limit(self):
+        return min(MAX_MEMBER_BYTES, MAX_EXPANDED_BYTES - self.expanded_bytes)
+
+    def inspect_png(self, payload):
+        if not payload.data.startswith(PNG_MAGIC):
+            return
+        if self.png_files >= MAX_PNG_FILES:
+            self.limits.add('PNG file count')
+            return
+        self.png_files += 1
+        for label, data in png_payloads(payload.data, self.member_limit, self.png_coverage):
+            if len(data) > self.member_limit():
+                self.limits.add('PNG payload or derived bytes')
+                break
+            self.expanded_bytes += len(data)
+            path = (*payload.path, label)
+            self.collect(data, path)
+            self.enqueue(data, path, payload.depth + 1, charge=False)
+
     def gzip_members(self, payload):
         # A memoryview keeps scanning multiple embedded streams from copying file tails.
         view = memoryview(payload.data)
@@ -211,12 +285,14 @@ class FileFlagSearch:
                 self.collect(data.translate(XOR_TABLES[key - 1]), (*path, f'XOR 0x{key:02x}'), guessed=True)
 
     def decode_source(self, data, path, depth):
-        if data in self.sources_seen and self.sources_seen[data] <= depth:
-            return
-        if len(self.sources_seen) >= MAX_SOURCES:
+        rank = (evidence_rank(path), -depth)
+        if data in self.sources_seen:
+            if self.sources_seen[data] >= rank:
+                return
+        elif len(self.sources_seen) >= MAX_SOURCES:
             self.limits.add('text sources')
             return
-        self.sources_seen[data] = depth
+        self.sources_seen[data] = rank
         outputs = {data}
         for name, output in structured_transforms(data):
             if output in outputs:
@@ -225,6 +301,7 @@ class FileFlagSearch:
             output_path = (*path, name)
             self.collect(output, output_path)
             if (not BINARY_BYTES.search(output) or GZIP_MAGIC in output or b'PK\x05\x06' in output
+                    or output.startswith(PNG_MAGIC) or output[257:262] == b'ustar'
                     or TEXT_SOURCES.search(output) or any(pattern.search(output) for _, pattern in WIDE_STRINGS)):
                 self.enqueue(output, output_path, depth + 1)
             else:
@@ -284,6 +361,8 @@ class FileFlagSearch:
                 continue
             if payload.whole:
                 self.gzip_members(payload)
+                self.tar_members(payload)
+                self.inspect_png(payload)
                 self.guess(data[:4096], path)
             self.scan_text(payload)
 
@@ -304,6 +383,10 @@ class FileFlagSearch:
             'zip_members_scanned': self.archive_members,
             'zip_members_skipped': self.members_skipped,
             'gzip_streams_scanned': self.gzip_scanned,
+            'tar_members_scanned': self.tar_members_scanned,
+            'tar_members_skipped': self.tar_members_skipped,
+            **self.png_coverage,
+            'png_skipped': sorted(self.png_coverage['png_skipped']),
             'derived_bytes': self.expanded_bytes,
             'flag_search_limits_reached': sorted(self.limits),
         }

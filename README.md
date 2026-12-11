@@ -13,7 +13,7 @@ python3 -m ctf_workbench serve
 
 Open the **complete URL printed by the server**, including `#token=...`. The dashboard runs on your own computer at `127.0.0.1:8765`. Keep the terminal running; Ctrl+C stops it. Choose another port with `serve --port 8888`.
 
-No API key, account, package installation, or internet connection is required for built-in checks. External tools must be installed separately. The official project links in the dashboard open websites only when you click them.
+No API key, account, package installation, or internet connection is required for built-in checks. External tools must be installed separately. External tools are enabled per scan from the upload form.
 
 ## What works
 
@@ -24,7 +24,7 @@ No API key, account, package installation, or internet connection is required fo
 | Classical crypto | Caesar search and known-key Vigenère encryption/decryption | Candidate plaintext |
 | Weak RSA | Small factors below 10000, perfect-square modulus, shared prime with a second modulus, Wiener’s attack, Fermat’s close-factor search, ciphertext GCD, exact low-exponent root | Recovered factors, private exponent when applicable, plaintext candidates |
 | Hashes | MD5/SHA-1/SHA-256/SHA-512 length hints; local wordlist matching via CLI | Algorithm-qualified dictionary match, not general hash reversal |
-| File analysis | SHA-256, entropy, strings, signature offsets, layered decoding, ZIP member and embedded gzip scanning | Flag candidates with source, decoding path and offset |
+| File analysis | SHA-256, entropy, strings, signature offsets, layered decoding, ZIP/TAR members, embedded gzip, and PNG text/pixel data | Flag candidates with source, decoding path and offset |
 | ELF | Class, architecture ID, entry point, ELF type, GNU_STACK, GNU_RELRO | Protection hints; presence of a symbol or flag is not proof of vulnerability |
 | External tools | Type-based automatic selection, explicit selection, timeouts and output bounds | Per-tool status, command, exit code and captured output |
 | Reporting | Browser download or CLI `--out` | Reproducible JSON evidence |
@@ -45,6 +45,7 @@ These are **real subprocess adapters**. They run if their executable is installe
 | `exiftool` | https://exiftool.org/ | Metadata |
 | `zsteg` | https://github.com/zed-0xff/zsteg | PNG/BMP steganography checks |
 | `ropgadget` | https://github.com/JonathanSalwan/ROPgadget | ROP gadget listing |
+| `openssl` | https://docs.openssl.org/3.0/man1/openssl-pkey/ | PEM public-key metadata |
 | `tshark` | https://www.wireshark.org/ | Capture summaries with name resolution disabled |
 | `rsactftool` | https://github.com/RsaCtfTool/RsaCtfTool | Wiener attack on an uploaded RSA public-key file |
 
@@ -128,10 +129,21 @@ CLI RSA integers accept decimal or `0x` hexadecimal. `--p` or `--q` supplies a k
 
 ## Find flags in a challenge file
 
-Use **File & binary triage** in the dashboard or the CLI:
+Drop one file into the dashboard and click **Analyze file**. **All checks** is the default.
+**Try sample ZIP** runs a built-in example with a nested flag. Each section keeps the same file
+and flag search, focuses its evidence panel, and chooses relevant installed adapters when you
+enable **Optional external tools**. The built-in workflow runs with Python alone.
+
+| Section | Built-in evidence | Optional tools |
+| --- | --- | --- |
+| Forensics | File signatures, hashes, ZIP/TAR/gzip layers, PNG text and common pixel bit streams | file, ExifTool, Binwalk, zsteg, tshark |
+| Reverse engineering | ELF/PE headers and readable strings | file, readelf, objdump, nm |
+| Crypto & decoding | Layered encodings and common text transformations | OpenSSL for PEM public-key metadata |
+
+The text-only and manual cryptography commands remain available in the CLI. To run a file workload from the terminal:
 
 ```bash
-python -m ctf_workbench analyze challenge.zip --flag-prefix picoCTF --out report.json
+python -m ctf_workbench analyze challenge.zip --workload forensics --flag-prefix picoCTF --out report.json
 ```
 
 The prefix is optional and matches case exactly. Omit it to find literal `prefix{...}` patterns.
@@ -141,7 +153,7 @@ with no external tool selection.
 The scanner checks raw bytes and UTF-16LE/BE, looks for encoded tokens within text,
 and follows supported transformations across layers. For example, a result can trace
 `ZIP member notes.txt → token at byte 14 → Base64 → gzip at byte 0`. The candidate's final
-offset is measured within the resulting payload. ZIP members are read in memory.
+offset is measured within the resulting payload. Archive members are read in memory.
 
 The search combines bounded recursive decoding, as illustrated by
 [CyberChef Magic](https://github.com/gchq/CyberChef/wiki/Automatic-detection-of-encoded-data-using-CyberChef-Magic),
@@ -178,6 +190,7 @@ The angr example requires real addresses and a suitable input model; it is a sta
 - File triage shows at most 2,000 ASCII and 500 UTF-16LE previews, each up to 512 characters. Direct flag matching is independent of those preview limits.
 - Embedded signatures are hints, not verified embedded files; up to 30 offsets per signature.
 - File search uses up to five layers, 256 states, and 512 distinct text sources. Speculative rotations, reversal of brace patterns, and XOR look for common flag prefixes or the supplied prefix. XOR checks use up to 4 KiB per source.
+- TAR scanning reads regular ustar members, skips links, and is capped at 32 member entries. PNG scanning checks up to eight files and reads tEXt, zTXt and iTXt chunks. Pixel analysis covers up to 262,144 pixels per file in supported non-interlaced 8-bit grayscale/RGB layouts, including alpha. It checks byte-aligned least-significant bits in row order.
 - ZIP metadata lists up to 200 entries. The scanner attempts up to 32 member entries and 16 gzip streams. It reads stored and Deflate ZIP members and standard gzip streams, with up to 2 MiB per member or stream and a shared budget of 8 MiB for derived data. Encrypted members and other ZIP compression methods are skipped. The JSON coverage section reports skips and reached limits.
 - RSA inputs are capped at 8192 bits; Fermat uses 20000 iterations. Small-factor and low-exponent searches have the limits stated in the report. Probable-prime checks are not formal primality proofs.
 - External-tool execution defaults to 25 seconds; CLI maximum is 180 seconds. Returned output is capped at 200000 bytes; a monitored 2 MiB output budget terminates an overly chatty tool. Temporary output can briefly overshoot between polls. On POSIX the process group is killed on timeout.
@@ -199,7 +212,7 @@ python3 tests/ui_smoke.py
 
 Development validation: 41 core tests passed, and a compiled ELF demo was inspected successfully with file, readelf, objdump, and nm. The optional browser smoke test could not run in the development environment because its Chromium binary was unavailable; it is provided for local verification. The Ghidra, radare2, Binwalk, zsteg, RsaCtfTool, ROPgadget and tshark adapters require verification against your installed versions.
 
-The core suite covers known-answer crypto/RSA cases, nested encodings, XOR, file flags, synthetic ELF headers, ZIP metadata, a real file-tool invocation, process timeout, HTTP authorization, malformed uploads and invalid inputs. The browser smoke script checks crypto decoding, report download, RSA, file upload with auto tools, safe result rendering, and mobile width.
+The core suite covers known-answer crypto/RSA cases, nested encodings, XOR, file flags, synthetic ELF headers, ZIP metadata, a real file-tool invocation, process timeout, HTTP authorization, malformed uploads and invalid inputs. The browser smoke script checks the sample ZIP, report download, workload file upload, plain-text rendering, and mobile width.
 
 ## Project layout
 
@@ -207,7 +220,8 @@ The core suite covers known-answer crypto/RSA cases, nested encodings, XOR, file
 ctf_workbench/
   crypto.py             crypto helpers and weak RSA checks
   analysis.py           file triage and evidence collection
-  tools.py              fixed external-tool adapters and availability checks
+  png.py                bounded PNG text and pixel readers
+  tools.py              external-tool adapters and workload routing
   server.py             loopback dashboard API
   __main__.py           CLI
   web/index.html        responsive local dashboard

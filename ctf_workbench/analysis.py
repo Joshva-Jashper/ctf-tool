@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import struct
 from .file_flags import FileFlagSearch, WIDE_STRINGS
-from .tools import run_tool, recommended_tools
+from .tools import WORKLOADS, recommended_tools, run_tool, workload_tools
 
 MAX_FILE=16*1024*1024
 STRING_PREVIEW = 512
@@ -38,12 +38,41 @@ def elf_headers(data):
         return result
     except struct.error:return {'error':'Truncated or malformed ELF header'}
 
-def inspect_file(path, external=(), decode=True, *, flag_prefix=None):
+def pe_headers(data):
+    if len(data) < 64 or not data.startswith(b'MZ'):
+        return None
+    offset = struct.unpack_from('<I', data, 60)[0]
+    if offset + 24 > len(data) or data[offset:offset + 4] != b'PE\0\0':
+        return None
+    machine, sections, _, _, _, optional_size, characteristics = struct.unpack_from(
+        '<HHIIIHH', data, offset + 4,
+    )
+    optional = offset + 24
+    result = {
+        'machine': hex(machine), 'sections': sections,
+        'kind': 'DLL' if characteristics & 0x2000 else 'executable',
+    }
+    if optional_size >= 20 and optional + optional_size <= len(data):
+        magic = struct.unpack_from('<H', data, optional)[0]
+        if magic in (0x10b, 0x20b):
+            result['bits'] = 32 if magic == 0x10b else 64
+            result['entry_rva'] = hex(struct.unpack_from('<I', data, optional + 16)[0])
+    return result
+
+
+def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=None):
+    if workload is not None and (not isinstance(workload, str) or workload not in WORKLOADS):
+        raise ValueError('Unknown analysis workload')
     path=Path(path).resolve(strict=True)
     if not path.is_file():raise ValueError('Input must be a regular file')
     with path.open('rb') as f:data=f.read(MAX_FILE+1)
     if len(data)>MAX_FILE:raise ValueError('Maximum file size is 16 MiB')
     kind=next((name for sig,name in SIGNATURES if data.startswith(sig)),'unknown / text / raw data')
+    if data[257:262] == b'ustar':
+        kind = 'TAR'
+    pe = pe_headers(data)
+    if pe:
+        kind = 'PE'
     ascii_strings = string_previews(data, ASCII_STRING, 'ascii', 2000)
     wide = string_previews(data, WIDE_STRINGS[0][1], 'utf-16le', 500)
     search = FileFlagSearch(data, flag_prefix)
@@ -61,7 +90,12 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None):
     symbols=sorted(set(re.findall(rb'\b(?:gets|strcpy|strcat|sprintf|system|execve|mprotect|ptrace|strcmp|memcmp|__stack_chk_fail)\b',data)))
     if symbols:findings.append({'kind':'review','message':'Interesting names found; presence does not prove vulnerability or actual use.','names':[x.decode() for x in symbols]})
     results=[]
-    selected = recommended_tools(data) if external == 'auto' else external
+    if external == 'auto':
+        selected = recommended_tools(data) if workload is None else workload_tools(data, workload)
+    else:
+        selected = external
+        if workload is not None and any(name not in WORKLOADS[workload] for name in selected):
+            raise ValueError('Tool does not belong to this workload')
     for name in selected:
         try:result=run_tool(name,path)
         except (OSError,ValueError) as exc:result={'tool':name,'status':'error','error':str(exc)}
@@ -72,10 +106,32 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None):
         {'source': hit['source'], 'flags': [{'flag': hit['flag'], 'path': hit['path']}]}
         for hit in hits if hit['path']
     ]
+    elf = elf_headers(data)
+    sections = {
+        'forensics': {
+            'file_type': kind, 'sha256': hashlib.sha256(data).hexdigest(),
+            'embedded_signatures': embedded,
+            'containers_scanned': sum(search_coverage[key] for key in (
+                'zip_members_scanned', 'tar_members_scanned', 'gzip_streams_scanned',
+            )),
+            'png_text_chunks': search_coverage['png_text_chunks_scanned'],
+            'png_pixel_streams': search_coverage['png_pixel_streams_scanned'],
+        },
+        'reverse': {
+            'file_type': kind, 'elf': elf, 'pe': pe,
+            'ascii_strings_listed': len(ascii_strings), 'wide_strings_listed': len(wide),
+            'interesting_names': [symbol.decode() for symbol in symbols],
+        },
+        'crypto': {
+            'text_sources_checked': search_coverage['decode_sources_checked'],
+            'states_examined': search_coverage['flag_search_states'],
+        },
+    }
     return {
+        'workload': workload or 'all', 'workloads': sections,
         'file': str(path), 'size': len(data), 'type': kind,
-        'sha256': hashlib.sha256(data).hexdigest(), 'entropy': file_entropy,
-        'flag_candidates': hits, 'elf': elf_headers(data), 'findings': findings,
+        'sha256': sections['forensics']['sha256'], 'entropy': file_entropy,
+        'flag_candidates': hits, 'elf': elf, 'pe': pe, 'findings': findings,
         'embedded_signatures': embedded, 'ascii_strings': ascii_strings,
         'utf16le_strings': wide, 'archive': search.archive, 'decoded_layers': decoded,
         'external_tools': results,
