@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "joshva-ctf-workbench"
+version = "1.0.0"
+description = "Local crypto and reverse-engineering CTF workbench"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+extras = ["pwntools", "angr", "pyelftools", "pycryptodome", "ROPgadget"]
+
+[project.scripts]
+ctf-workbench = "ctf_workbench.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["ctf_workbench*"]
+
+[tool.setuptools.package-data]
+ctf_workbench = ["web/*.html", "ghidra_scripts/*.java"]

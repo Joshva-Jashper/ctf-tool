@@ -1,0 +1,94 @@
+"""Fixed argument adapters. No shell commands or sample execution."""
+import importlib.util
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+
+# Each adapter accepts only an input file; arguments are maintained here, not in the UI.
+TOOLS = {
+ 'file': ('file',['-b'],'https://www.darwinsys.com/file/','Identify file type'),
+ 'readelf': ('readelf',['-W','-h','-l','-S','-s','-d'],'https://sourceware.org/binutils/','ELF headers, sections, symbols, imports'),
+ 'objdump': ('objdump',['-d'],'https://sourceware.org/binutils/','Disassembly'),
+ 'nm': ('nm',['-a'],'https://sourceware.org/binutils/','Symbols'),
+ 'exiftool': ('exiftool',[],'https://exiftool.org/','Metadata'),
+ 'binwalk': ('binwalk',[],'https://github.com/ReFirmLabs/binwalk','Embedded file signatures; no extraction'),
+ 'rabin2': ('rabin2',['-I','-i','-S','-z'],'https://github.com/radareorg/radare2','Binary properties, imports, sections, strings'),
+ 'radare2': ('r2',['-q','-c','aaa;afl;quit'],'https://github.com/radareorg/radare2','Function analysis'),
+ 'zsteg': ('zsteg',[],'https://github.com/zed-0xff/zsteg','PNG/BMP steganography checks'),
+ 'ropgadget': ('ROPgadget',['--binary'],'https://github.com/JonathanSalwan/ROPgadget','ROP gadgets'),
+ 'rsactftool': ('RsaCtfTool',['--private','--attack','wiener','--publickey'],'https://github.com/RsaCtfTool/RsaCtfTool','Wiener attack on an RSA public-key file'),
+ 'tshark': ('tshark',['-n','-r'],'https://www.wireshark.org/','Packet summaries without DNS resolution'),
+}
+REFERENCES = [
+ {'name':'CyberChef','url':'https://gchq.github.io/CyberChef/','mode':'Browser companion; not embedded'},
+ {'name':'RsaCtfTool','url':'https://github.com/RsaCtfTool/RsaCtfTool','mode':'Wiener public-key-file adapter; native RSA parameter checks also included'},
+ {'name':'pwntools','url':'https://github.com/Gallopsled/pwntools','mode':'Python library detection and starter template'},
+ {'name':'angr','url':'https://github.com/angr/angr','mode':'Python library detection and symbolic-execution template'},
+ {'name':'pwndbg','url':'https://github.com/pwndbg/pwndbg','mode':'Manual debugger companion'},
+ {'name':'Ghidra','url':'https://github.com/NationalSecurityAgency/ghidra','mode':'Headless adapter via GHIDRA_HOME'},
+]
+
+def ghidra_executable():
+    home=os.environ.get('GHIDRA_HOME','')
+    candidate=Path(home)/'support'/'analyzeHeadless'
+    return str(candidate) if home and candidate.is_file() and os.access(candidate,os.X_OK) else None
+
+def doctor():
+    items=[{'name':k,'available':bool(shutil.which(v[0])),'executable':shutil.which(v[0]),'url':v[2],'purpose':v[3]} for k,v in TOOLS.items()]
+    items.append({'name':'ghidra','available':bool(ghidra_executable()),'executable':ghidra_executable(),'url':REFERENCES[-1]['url'],'purpose':'Headless decompiler; requires Java and GHIDRA_HOME'})
+    return {'tools':items,'libraries':{k:importlib.util.find_spec(k) is not None for k in ('pwn','angr','elftools','Crypto')},'companions':REFERENCES}
+
+def terminate(proc):
+    try:
+        if os.name=='posix':os.killpg(proc.pid,signal.SIGKILL)
+        else:proc.kill()
+    except ProcessLookupError:pass
+    proc.wait()
+
+def run_tool(name,path,timeout=25):
+    path=Path(path).resolve(strict=True)
+    if not path.is_file():raise ValueError('Expected a regular file')
+    timeout=max(1,min(float(timeout),180))
+    with tempfile.TemporaryDirectory(prefix='ctf-tool-') as temp:
+        if name=='ghidra':
+            executable=ghidra_executable()
+            if not executable:return {'tool':name,'status':'missing','hint':'Set GHIDRA_HOME to your installed Ghidra directory'}
+            scripts=Path(__file__).resolve().parent/'ghidra_scripts'
+            argv=[executable,temp,'ctfproject','-import',str(path),'-scriptPath',str(scripts),'-postScript','ExportCTF.java','-analysisTimeoutPerFile',str(int(timeout)),'-deleteProject']
+        elif name in TOOLS:
+            binary,args,url,purpose=TOOLS[name];executable=shutil.which(binary)
+            if not executable:return {'tool':name,'status':'missing','url':url}
+            argv=[executable,*args,str(path)]
+        else:raise ValueError('Unknown tool name')
+        started=time.monotonic();status='ok';returncode=None
+        # A file, not an in-memory PIPE, prevents unbounded output accumulation.
+        with tempfile.TemporaryFile() as output:
+            proc=subprocess.Popen(argv,stdout=output,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,cwd=temp,start_new_session=os.name=='posix',env={**os.environ,'NO_COLOR':'1','TERM':'dumb'})
+            while proc.poll() is None:
+                if time.monotonic()-started>timeout:
+                    terminate(proc);status='timeout';break
+                if os.fstat(output.fileno()).st_size>2*1024*1024:
+                    terminate(proc);status='output_limit';break
+                time.sleep(.04)
+            returncode=proc.wait()
+            if status=='ok' and returncode:status='error'
+            output.seek(0);raw=output.read(200000)
+            truncated=bool(output.read(1)) or status=='output_limit'
+        return {'tool':name,'status':status,'exit_code':returncode,'elapsed_seconds':round(time.monotonic()-started,2),'output':raw.decode('utf-8','replace'),'truncated':truncated,'command':argv}
+
+
+def recommended_tools(data):
+    """Choose relevant checks, including missing ones so coverage is visible."""
+    selected=['file']
+    if data.startswith(b'\x7fELF'):selected+=['readelf','objdump','nm','rabin2','radare2','ropgadget']
+    elif data.startswith((b'MZ',b'\x00asm')):selected+=['rabin2','radare2']
+    elif data.startswith((b'\x89PNG',b'BM')):selected+=['exiftool','binwalk','zsteg']
+    elif data.startswith((b'\xff\xd8',b'%PDF',b'GIF8')):selected+=['exiftool','binwalk']
+    elif b'-----BEGIN PUBLIC KEY-----' in data[:100] or b'-----BEGIN RSA PUBLIC KEY-----' in data[:100]:selected+=['rsactftool']
+    elif data[:4] in (b'\xd4\xc3\xb2\xa1',b'\xa1\xb2\xc3\xd4',b'\x0a\x0d\x0d\x0a'):selected+=['tshark']
+    else:selected+=['binwalk']
+    return selected

@@ -1,0 +1,942 @@
+{
+  "checks": [
+    "base64/base64url/base32",
+    "hex/binary/decimal bytes",
+    "URL/HTML/hex escapes",
+    "Morse",
+    "ROT1–25/ROT47/reversal",
+    "single-byte XOR"
+  ],
+  "states_checked": 6332,
+  "depth": 3,
+  "xor_prefix_limit": 4096,
+  "flag_candidates": [
+    {
+      "flag": "flag{follow_the_layers}",
+      "path": [
+        "base64",
+        "base64"
+      ]
+    },
+    {
+      "flag": "uapv{udaadl_iwt_apntgh}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT15"
+      ]
+    },
+    {
+      "flag": "iodj{iroorz_wkh_odbhuv}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT3"
+      ]
+    },
+    {
+      "flag": "mshn{mvssvd_aol_shflyz}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT7"
+      ]
+    },
+    {
+      "flag": "fI{wnIsbdn}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT19",
+        "XOR 0x16"
+      ]
+    },
+    {
+      "flag": "ntio{nwttwe_bpm_tigmza}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT8"
+      ]
+    },
+    {
+      "flag": "yetz{yheehp_max_etrxkl}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT19"
+      ]
+    },
+    {
+      "flag": "bhwc{bkhhks_pda_hwuano}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT22"
+      ]
+    },
+    {
+      "flag": "baJte{ar}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT15",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "vEsmnE{jtn}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT15",
+        "XOR 0x1a"
+      ]
+    },
+    {
+      "flag": "lqChu{qf}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT8",
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "hnci{hqnnqy_vjg_ncagtu}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT2"
+      ]
+    },
+    {
+      "flag": "lrgm{lurruc_znk_rgekxy}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT6"
+      ]
+    },
+    {
+      "flag": "oujp{oxuuxf_cqn_ujhnab}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT9"
+      ]
+    },
+    {
+      "flag": "synt{sbyybj_gur_ynlref}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT13"
+      ]
+    },
+    {
+      "flag": "cixd{cliilt_qeb_ixvbop}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT23"
+      ]
+    },
+    {
+      "flag": "rxms{raxxai_ftq_xmkqde}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT12"
+      ]
+    },
+    {
+      "flag": "jpek{jsppsa_xli_pecivw}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT4"
+      ]
+    },
+    {
+      "flag": "tzou{tczzck_hvs_zomsfg}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT14"
+      ]
+    },
+    {
+      "flag": "xdsy{xgddgo_lzw_dsqwjk}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT18"
+      ]
+    },
+    {
+      "flag": "zfua{ziffiq_nby_fusylm}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT20"
+      ]
+    },
+    {
+      "flag": "ekzf{enkknv_sgd_kzxdqr}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT25"
+      ]
+    },
+    {
+      "flag": "LcwrL{dfr}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT22",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "pzh{b}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT2",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "qwlr{qzwwzh_esp_wljpcd}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT11"
+      ]
+    },
+    {
+      "flag": "vbqw{vebbem_jxu_bqouhi}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT16"
+      ]
+    },
+    {
+      "flag": "xP{gjPcnvj}",
+      "path": [
+        "base64",
+        "base64",
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "qnzb{rqqrjFi}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT22",
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "c8{F7;|`@$E?7tA%BuD)}",
+      "path": [
+        "ROT6",
+        "ROT47"
+      ]
+    },
+    {
+      "flag": "p8{S7;|`@$R?7gN%OhQ)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT13"
+      ]
+    },
+    {
+      "flag": "l8{O7;|`@$N?7cJ%KdM)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT9"
+      ]
+    },
+    {
+      "flag": "q8{T7;|`@$S?7hO%PiR)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT14"
+      ]
+    },
+    {
+      "flag": "agvb{ajggjr_ocz_gvtzmn}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT21"
+      ]
+    },
+    {
+      "flag": "f8{I7;|`@$H?7wD%ExG)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT3"
+      ]
+    },
+    {
+      "flag": "m8{P7;|`@$O?7dK%LeN)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT10"
+      ]
+    },
+    {
+      "flag": "r8{U7;|`@$T?7iP%QjS)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT15"
+      ]
+    },
+    {
+      "flag": "t8{W7;|`@$V?7kR%SlU)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT17"
+      ]
+    },
+    {
+      "flag": "aj{*}",
+      "path": [
+        "base64",
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "e8{H7;|`@$G?7vC%DwF)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT2"
+      ]
+    },
+    {
+      "flag": "s8{V7;|`@$U?7jQ%RkT)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT16"
+      ]
+    },
+    {
+      "flag": "l_{&9&t>t=swHAG&v7~:!+FwD'Cv9AG&B`~=9H}",
+      "path": [
+        "ROT8",
+        "reverse",
+        "ROT47"
+      ]
+    },
+    {
+      "flag": "fv{IHg}",
+      "path": [
+        "base64",
+        "XOR 0x1e"
+      ]
+    },
+    {
+      "flag": "gmbh{gpmmpx_uif_mbzfst}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT1"
+      ]
+    },
+    {
+      "flag": "pvkq{pyvvyg_dro_vkiobc}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT10"
+      ]
+    },
+    {
+      "flag": "djye{dmjjmu_rfc_jywcpq}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT24"
+      ]
+    },
+    {
+      "flag": "vxi{`}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT3",
+        "XOR 0x12"
+      ]
+    },
+    {
+      "flag": "d8{G7;|`@$F?7uB%CvE)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT1"
+      ]
+    },
+    {
+      "flag": "w8{Z7;|`@$Y?7nU%VoX)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT20"
+      ]
+    },
+    {
+      "flag": "z8{C7;|`@$B?7qX%YrA)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT23"
+      ]
+    },
+    {
+      "flag": "b8{E7;|`@$D?7sZ%AtC)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT25"
+      ]
+    },
+    {
+      "flag": "uR{npS%}",
+      "path": [
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "i8{L7;|`@$K?7zG%HaJ)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT6"
+      ]
+    },
+    {
+      "flag": "a8{D7;|`@$C?7rY%ZsB)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT24"
+      ]
+    },
+    {
+      "flag": "kqfl{ktqqtb_ymj_qfdjwx}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT5"
+      ]
+    },
+    {
+      "flag": "wcrx{wfccfn_kyv_crpvij}",
+      "path": [
+        "base64",
+        "base64",
+        "ROT17"
+      ]
+    },
+    {
+      "flag": "j8{M7;|`@$L?7aH%IbK)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT7"
+      ]
+    },
+    {
+      "flag": "o8{R7;|`@$Q?7fM%NgP)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT12"
+      ]
+    },
+    {
+      "flag": "u8{X7;|`@$W?7lS%TmV)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT18"
+      ]
+    },
+    {
+      "flag": "y8{B7;|`@$A?7pW%XqZ)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT22"
+      ]
+    },
+    {
+      "flag": "g8{J7;|`@$I?7xE%FyH)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT4"
+      ]
+    },
+    {
+      "flag": "k8{N7;|`@$M?7bI%JcL)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT8"
+      ]
+    },
+    {
+      "flag": "n8{Q7;|`@$P?7eL%MfO)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT11"
+      ]
+    },
+    {
+      "flag": "v8{Y7;|`@$X?7mT%UnW)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT19"
+      ]
+    },
+    {
+      "flag": "x8{A7;|`@$Z?7oV%WpY)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT21"
+      ]
+    },
+    {
+      "flag": "Ol_{^oXg}",
+      "path": [
+        "XOR 0x35"
+      ]
+    },
+    {
+      "flag": "h8{K7;|`@$J?7yF%GzI)}",
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT5"
+      ]
+    }
+  ],
+  "hints": [],
+  "candidates": [
+    {
+      "path": [
+        "base64",
+        "base64"
+      ],
+      "score": 109.2174,
+      "text": "flag{follow_the_layers}",
+      "hex": "666c61677b666f6c6c6f775f7468655f6c61796572737d",
+      "flags": [
+        "flag{follow_the_layers}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT15"
+      ],
+      "score": 9.2174,
+      "text": "uapv{udaadl_iwt_apntgh}",
+      "hex": "756170767b75646161646c5f6977745f61706e7467687d",
+      "flags": [
+        "uapv{udaadl_iwt_apntgh}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT3"
+      ],
+      "score": 9.1304,
+      "text": "iodj{iroorz_wkh_odbhuv}",
+      "hex": "696f646a7b69726f6f727a5f776b685f6f64626875767d",
+      "flags": [
+        "iodj{iroorz_wkh_odbhuv}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT7"
+      ],
+      "score": 9.0435,
+      "text": "mshn{mvssvd_aol_shflyz}",
+      "hex": "6d73686e7b6d76737376645f616f6c5f7368666c797a7d",
+      "flags": [
+        "mshn{mvssvd_aol_shflyz}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT19",
+        "XOR 0x16"
+      ],
+      "score": 9.0435,
+      "text": "osblmo~ss~fI{wnIsbdn}zk",
+      "hex": "6f73626c6d6f7e73737e66497b776e497362646e7d7a6b",
+      "flags": [
+        "fI{wnIsbdn}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT8"
+      ],
+      "score": 8.9565,
+      "text": "ntio{nwttwe_bpm_tigmza}",
+      "hex": "6e74696f7b6e77747477655f62706d5f7469676d7a617d",
+      "flags": [
+        "ntio{nwttwe_bpm_tigmza}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT19"
+      ],
+      "score": 8.9565,
+      "text": "yetz{yheehp_max_etrxkl}",
+      "hex": "7965747a7b7968656568705f6d61785f657472786b6c7d",
+      "flags": [
+        "yetz{yheehp_max_etrxkl}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT22"
+      ],
+      "score": 8.9565,
+      "text": "bhwc{bkhhks_pda_hwuano}",
+      "hex": "626877637b626b68686b735f7064615f687775616e6f7d",
+      "flags": [
+        "bhwc{bkhhks_pda_hwuano}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT15",
+        "XOR 0x15"
+      ],
+      "score": 8.9565,
+      "text": "`tecn`qttqyJ|baJte{ar}h",
+      "hex": "607465636e6071747471794a7c62614a74657b61727d68",
+      "flags": [
+        "baJte{ar}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT15",
+        "XOR 0x1a"
+      ],
+      "score": 8.9565,
+      "text": "o{jlao~{{~vEsmnE{jtn}rg",
+      "hex": "6f7b6a6c616f7e7b7b7e7645736d6e457b6a746e7d7267",
+      "flags": [
+        "vEsmnE{jtn}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT8",
+        "XOR 0x1c"
+      ],
+      "score": 8.9565,
+      "text": "rhusgrkhhkyC~lqChu{qf}a",
+      "hex": "7268757367726b68686b79437e6c714368757b71667d61",
+      "flags": [
+        "lqChu{qf}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT2"
+      ],
+      "score": 8.8696,
+      "text": "hnci{hqnnqy_vjg_ncagtu}",
+      "hex": "686e63697b68716e6e71795f766a675f6e63616774757d",
+      "flags": [
+        "hnci{hqnnqy_vjg_ncagtu}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT6"
+      ],
+      "score": 8.8696,
+      "text": "lrgm{lurruc_znk_rgekxy}",
+      "hex": "6c72676d7b6c75727275635f7a6e6b5f7267656b78797d",
+      "flags": [
+        "lrgm{lurruc_znk_rgekxy}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT9"
+      ],
+      "score": 8.8696,
+      "text": "oujp{oxuuxf_cqn_ujhnab}",
+      "hex": "6f756a707b6f78757578665f63716e5f756a686e61627d",
+      "flags": [
+        "oujp{oxuuxf_cqn_ujhnab}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT13"
+      ],
+      "score": 8.8696,
+      "text": "synt{sbyybj_gur_ynlref}",
+      "hex": "73796e747b73627979626a5f6775725f796e6c7265667d",
+      "flags": [
+        "synt{sbyybj_gur_ynlref}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT23"
+      ],
+      "score": 8.8696,
+      "text": "cixd{cliilt_qeb_ixvbop}",
+      "hex": "636978647b636c69696c745f7165625f697876626f707d",
+      "flags": [
+        "cixd{cliilt_qeb_ixvbop}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT12"
+      ],
+      "score": 8.7826,
+      "text": "rxms{raxxai_ftq_xmkqde}",
+      "hex": "72786d737b7261787861695f6674715f786d6b7164657d",
+      "flags": [
+        "rxms{raxxai_ftq_xmkqde}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT4"
+      ],
+      "score": 8.6957,
+      "text": "jpek{jsppsa_xli_pecivw}",
+      "hex": "6a70656b7b6a73707073615f786c695f7065636976777d",
+      "flags": [
+        "jpek{jsppsa_xli_pecivw}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT14"
+      ],
+      "score": 8.6957,
+      "text": "tzou{tczzck_hvs_zomsfg}",
+      "hex": "747a6f757b74637a7a636b5f6876735f7a6f6d7366677d",
+      "flags": [
+        "tzou{tczzck_hvs_zomsfg}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT18"
+      ],
+      "score": 8.6957,
+      "text": "xdsy{xgddgo_lzw_dsqwjk}",
+      "hex": "786473797b78676464676f5f6c7a775f647371776a6b7d",
+      "flags": [
+        "xdsy{xgddgo_lzw_dsqwjk}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT20"
+      ],
+      "score": 8.6957,
+      "text": "zfua{ziffiq_nby_fusylm}",
+      "hex": "7a6675617b7a69666669715f6e62795f667573796c6d7d",
+      "flags": [
+        "zfua{ziffiq_nby_fusylm}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT25"
+      ],
+      "score": 8.6957,
+      "text": "ekzf{enkknv_sgd_kzxdqr}",
+      "hex": "656b7a667b656e6b6b6e765f7367645f6b7a786471727d",
+      "flags": [
+        "ekzf{enkknv_sgd_kzxdqr}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT22",
+        "XOR 0x13"
+      ],
+      "score": 8.6957,
+      "text": "q{dphqx{{x`LcwrL{dfr}|n",
+      "hex": "717b64706871787b7b78604c6377724c7b6466727d7c6e",
+      "flags": [
+        "LcwrL{dfr}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT2",
+        "XOR 0x13"
+      ],
+      "score": 8.6957,
+      "text": "{}pzh{b}}bjLeytL}prtgfn",
+      "hex": "7b7d707a687b627d7d626a4c6579744c7d70727467666e",
+      "flags": [
+        "pzh{b}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT11"
+      ],
+      "score": 8.6087,
+      "text": "qwlr{qzwwzh_esp_wljpcd}",
+      "hex": "71776c727b717a77777a685f6573705f776c6a7063647d",
+      "flags": [
+        "qwlr{qzwwzh_esp_wljpcd}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT16"
+      ],
+      "score": 8.6087,
+      "text": "vbqw{vebbem_jxu_bqouhi}",
+      "hex": "766271777b76656262656d5f6a78755f62716f7568697d",
+      "flags": [
+        "vbqw{vebbem_jxu_bqouhi}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "XOR 0x0f"
+      ],
+      "score": 8.6087,
+      "text": "icnhti`cc`xP{gjPcnvj}|r",
+      "hex": "69636e6874696063636078507b676a50636e766a7d7c72",
+      "flags": [
+        "xP{gjPcnvj}"
+      ]
+    },
+    {
+      "path": [
+        "base64",
+        "base64",
+        "ROT22",
+        "XOR 0x19"
+      ],
+      "score": 8.6087,
+      "text": "{qnzb{rqqrjFi}xFqnlxwvd",
+      "hex": "7b716e7a627b727171726a46697d7846716e6c78777664",
+      "flags": [
+        "qnzb{rqqrjFi}"
+      ]
+    },
+    {
+      "path": [
+        "ROT6",
+        "ROT47"
+      ],
+      "score": 8.5909,
+      "text": "rD`c8{F7;|`@$E?7tA%BuD)}8|5t$E?Fuq;r<r$7$y_l",
+      "hex": "72446063387b46373b7c604024453f37744125427544297d387c357424453f4675713b723c72243724795f6c",
+      "flags": [
+        "c8{F7;|`@$E?7tA%BuD)}"
+      ]
+    },
+    {
+      "path": [
+        "ROT6",
+        "ROT47",
+        "ROT13"
+      ],
+      "score": 8.5909,
+      "text": "eQ`p8{S7;|`@$R?7gN%OhQ)}8|5g$R?Shd;e<e$7$l_y",
+      "hex": "65516070387b53373b7c604024523f37674e254f6851297d387c356724523f5368643b653c652437246c5f79",
+      "flags": [
+        "p8{S7;|`@$R?7gN%OhQ)}"
+      ]
+    }
+  ],
+  "limitations": "Bounded heuristic search; does not break secure encryption. Flag patterns can produce false positives."
+}

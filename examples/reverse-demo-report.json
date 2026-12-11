@@ -1,0 +1,2937 @@
+{
+  "file": "/tmp/ctf-workbench-demo",
+  "size": 16008,
+  "type": "ELF",
+  "sha256": "09dd26e530d5d1809006eff577fccd79b921928ddd13f1e758d9856e017a023b",
+  "entropy": 1.5328,
+  "flag_candidates": [
+    {
+      "flag": "flag{inspect_the_comparison}",
+      "source": "raw file"
+    },
+    {
+      "flag": "AAijspAz{r}",
+      "source": "string at 1182",
+      "path": [
+        "ROT11",
+        "XOR 0x1e"
+      ]
+    },
+    {
+      "flag": "mWdb{dcW}",
+      "source": "string at 1182",
+      "path": [
+        "reverse",
+        "ROT18",
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "QQjoz{Qeb}",
+      "source": "string at 1182",
+      "path": [
+        "ROT18",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "QQcdmjQz{l}",
+      "source": "string at 1182",
+      "path": [
+        "ROT1",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "WW{xabWri`qiW|`x}",
+      "source": "string at 1182",
+      "path": [
+        "ROT7",
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "HH{p}",
+      "source": "string at 1200",
+      "path": [
+        "ROT9",
+        "XOR 0x17"
+      ]
+    },
+    {
+      "flag": "bof{n}",
+      "source": "string at 1200",
+      "path": [
+        "reverse",
+        "ROT6",
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "wx{pex}",
+      "source": "string at 1200",
+      "path": [
+        "ROT3",
+        "reverse",
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "MM{vuM~}",
+      "source": "string at 1200",
+      "path": [
+        "ROT6",
+        "XOR 0x12"
+      ]
+    },
+    {
+      "flag": "QQ{~}",
+      "source": "string at 1200",
+      "path": [
+        "ROT18",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "MMtsvM{~cv}",
+      "source": "string at 1200",
+      "path": [
+        "ROT3",
+        "XOR 0x12"
+      ]
+    },
+    {
+      "flag": "GG{`yG~qvytqb}",
+      "source": "string at 1200",
+      "path": [
+        "XOR 0x18"
+      ]
+    },
+    {
+      "flag": "deLax{~GYLtalw}",
+      "source": "string at 1255",
+      "path": [
+        "reverse",
+        "ROT7",
+        "XOR 0x0d"
+      ]
+    },
+    {
+      "flag": "wlEr{x}",
+      "source": "string at 1255",
+      "path": [
+        "reverse",
+        "ROT25",
+        "XOR 0x16"
+      ]
+    },
+    {
+      "flag": "yjy{uedyjDO_linyD}",
+      "source": "string at 1255",
+      "path": [
+        "ROT15",
+        "XOR 0x0d"
+      ]
+    },
+    {
+      "flag": "hjdtuh{U^N}",
+      "source": "string at 1255",
+      "path": [
+        "ROT15",
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "DVml{ln`z}",
+      "source": "string at 1255",
+      "path": [
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "CUHQCxyny{uohynHQ_psryH}",
+      "source": "string at 1255",
+      "path": [
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "yly{eotylTA_fc`yT}",
+      "source": "string at 1255",
+      "path": [
+        "ROT7",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "gfOb{x}",
+      "source": "string at 1255",
+      "path": [
+        "reverse",
+        "ROT7",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "grge{qjgrJ_Ax}",
+      "source": "string at 1255",
+      "path": [
+        "ROT7",
+        "XOR 0x0b"
+      ]
+    },
+    {
+      "flag": "Lpwbwu{a`wb@_Qx}",
+      "source": "string at 1255",
+      "path": [
+        "ROT25",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "toFqx{~WYFdqfg}",
+      "source": "string at 1255",
+      "path": [
+        "reverse",
+        "ROT25",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "wu{afw`F_Q~}",
+      "source": "string at 1255",
+      "path": [
+        "XOR 0x12"
+      ]
+    },
+    {
+      "flag": "qz{xWY@fq`g}",
+      "source": "string at 1255",
+      "path": [
+        "reverse",
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "EEnh{niEtuw}",
+      "source": "string at 1283",
+      "path": [
+        "reverse",
+        "XOR 0x1a"
+      ]
+    },
+    {
+      "flag": "LLrj{riLfeg}",
+      "source": "string at 1283",
+      "path": [
+        "reverse",
+        "ROT7",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "AAlfdgAz{r}",
+      "source": "string at 1283",
+      "path": [
+        "ROT11",
+        "XOR 0x1e"
+      ]
+    },
+    {
+      "flag": "CC{qsrCoh}",
+      "source": "string at 1283",
+      "path": [
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "LLrtz{L~}",
+      "source": "string at 1283",
+      "path": [
+        "ROT20",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "JJ{ac`Jot}",
+      "source": "string at 1283",
+      "path": [
+        "ROT7",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "aQz{l}",
+      "source": "string at 1283",
+      "path": [
+        "ROT1",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "RUDORjy{uedyjDO_linyD}",
+      "source": "string at 1298",
+      "path": [
+        "ROT15",
+        "XOR 0x0d"
+      ]
+    },
+    {
+      "flag": "CUHQCny{uohynHQ_psryH}",
+      "source": "string at 1298",
+      "path": [
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "JETAJly{eotylTA_fc`yT}",
+      "source": "string at 1298",
+      "path": [
+        "ROT7",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "DV{ln`z}",
+      "source": "string at 1298",
+      "path": [
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "TN{fhpz}",
+      "source": "string at 1298",
+      "path": [
+        "ROT18",
+        "XOR 0x11"
+      ]
+    },
+    {
+      "flag": "J_Trge{qjgrJ_Ax}",
+      "source": "string at 1298",
+      "path": [
+        "ROT7",
+        "XOR 0x0b"
+      ]
+    },
+    {
+      "flag": "Lbwu{a`wb@_Qx}",
+      "source": "string at 1298",
+      "path": [
+        "ROT25",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "V_Epmc{qvmpV_O~}",
+      "source": "string at 1298",
+      "path": [
+        "ROT18",
+        "XOR 0x1a"
+      ]
+    },
+    {
+      "flag": "Or{~}",
+      "source": "string at 13270",
+      "path": [
+        "ROT25",
+        "XOR 0x10"
+      ]
+    },
+    {
+      "flag": "hjdtuh{Cu~Cn}",
+      "source": "string at 13270",
+      "path": [
+        "ROT15",
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "ml{ln`z}",
+      "source": "string at 13270",
+      "path": [
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "pslqFszFj{|}",
+      "source": "string at 13270",
+      "path": [
+        "ROT16",
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "ywml{n@ls@}",
+      "source": "string at 13270",
+      "path": [
+        "ROT25",
+        "XOR 0x1f"
+      ]
+    },
+    {
+      "flag": "tvpzet{Je|Jl}",
+      "source": "string at 13270",
+      "path": [
+        "ROT22",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "ywmj{lAjsA}",
+      "source": "string at 13270",
+      "path": [
+        "XOR 0x1e"
+      ]
+    },
+    {
+      "flag": "mn{n`b|}",
+      "source": "string at 13270",
+      "path": [
+        "ROT1",
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "hfdz{h}",
+      "source": "string at 13270",
+      "path": [
+        "ROT1",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "nuzuwq{duzKd}",
+      "source": "string at 13270",
+      "path": [
+        "ROT22",
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "lmpmoaqrmpGr{Gkz}",
+      "source": "string at 13270",
+      "path": [
+        "ROT16",
+        "XOR 0x18"
+      ]
+    },
+    {
+      "flag": "wkz{|mA}",
+      "source": "string at 13270",
+      "path": [
+        "reverse",
+        "ROT16",
+        "XOR 0x1e"
+      ]
+    },
+    {
+      "flag": "Mb{Mkzyxs}",
+      "source": "string at 13270",
+      "path": [
+        "ROT22",
+        "XOR 0x12"
+      ]
+    },
+    {
+      "flag": "ywgf{hPfmP}",
+      "source": "string at 13270",
+      "path": [
+        "ROT15",
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "vj{z}",
+      "source": "string at 13270",
+      "path": [
+        "reverse",
+        "ROT16",
+        "XOR 0x1f"
+      ]
+    },
+    {
+      "flag": "kV{hmj}",
+      "source": "string at 13270",
+      "path": [
+        "ROT15",
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "jmh{Vk`Vn}",
+      "source": "string at 13270",
+      "path": [
+        "reverse",
+        "ROT15",
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "hFjuF{rwt}",
+      "source": "string at 13270",
+      "path": [
+        "ROT25",
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "clPb{P}",
+      "source": "string at 13270",
+      "path": [
+        "reverse",
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "ywgd{fQdmQ}",
+      "source": "string at 13270",
+      "path": [
+        "ROT16",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "jGluG{twv}",
+      "source": "string at 13270",
+      "path": [
+        "XOR 0x18"
+      ]
+    },
+    {
+      "flag": "vwt{GulGj}",
+      "source": "string at 13270",
+      "path": [
+        "reverse",
+        "XOR 0x18"
+      ]
+    },
+    {
+      "flag": "Fp{Fkx}",
+      "source": "string at 13270",
+      "path": [
+        "ROT15",
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "WbkW{jml}",
+      "source": "string at 13270",
+      "path": [
+        "ROT16",
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "lmj{WkbW`}",
+      "source": "string at 13270",
+      "path": [
+        "reverse",
+        "ROT16",
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "gqz{xwKy`Kfq`g}",
+      "source": "string at 13270",
+      "path": [
+        "reverse",
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "Ev{xuv}",
+      "source": "string at 13291",
+      "path": [
+        "reverse",
+        "XOR 0x1a"
+      ]
+    },
+    {
+      "flag": "dSvidyxiS{adg`Sxb}",
+      "source": "string at 13291",
+      "path": [
+        "ROT19",
+        "XOR 0x0c"
+      ]
+    },
+    {
+      "flag": "cbsIa{~}",
+      "source": "string at 13291",
+      "path": [
+        "ROT19",
+        "XOR 0x16"
+      ]
+    },
+    {
+      "flag": "CCxsC{ps~}",
+      "source": "string at 13291",
+      "path": [
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "gz{Wi}",
+      "source": "string at 13291",
+      "path": [
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "aflKd{xeuK}",
+      "source": "string at 13291",
+      "path": [
+        "reverse",
+        "ROT23",
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "nCvsnyxsC{knijCxd}",
+      "source": "string at 13291",
+      "path": [
+        "ROT3",
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "hVz{f}",
+      "source": "string at 13291",
+      "path": [
+        "reverse",
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "uv{xuF}",
+      "source": "string at 13291",
+      "path": [
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "Fux{vu~Fv}",
+      "source": "string at 13291",
+      "path": [
+        "reverse",
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "mncPk{`}",
+      "source": "string at 13291",
+      "path": [
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "lmpk{@s~}",
+      "source": "string at 13291",
+      "path": [
+        "reverse",
+        "XOR 0x1f"
+      ]
+    },
+    {
+      "flag": "kj{Msc~}",
+      "source": "string at 13291",
+      "path": [
+        "ROT23",
+        "XOR 0x12"
+      ]
+    },
+    {
+      "flag": "SSxiS{ni~}",
+      "source": "string at 13325",
+      "path": [
+        "ROT16",
+        "XOR 0x0c"
+      ]
+    },
+    {
+      "flag": "NNvcN{~ctu~NvfcdgNuipNx}",
+      "source": "string at 13325",
+      "path": [
+        "ROT3",
+        "XOR 0x11"
+      ]
+    },
+    {
+      "flag": "EvkvsE{b~Elohm}",
+      "source": "string at 13325",
+      "path": [
+        "reverse",
+        "ROT3",
+        "XOR 0x1a"
+      ]
+    },
+    {
+      "flag": "ihcSk{~yzShtmSe`}",
+      "source": "string at 13325",
+      "path": [
+        "ROT3",
+        "XOR 0x0c"
+      ]
+    },
+    {
+      "flag": "sreCm{~yzCrtwCoj}",
+      "source": "string at 13325",
+      "path": [
+        "ROT13",
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "LLgvLdqvabqLgyv{zLbx}",
+      "source": "string at 13325",
+      "path": [
+        "ROT16",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "ghQv{oQ}",
+      "source": "string at 13325",
+      "path": [
+        "reverse",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "wnKf{aKyx}",
+      "source": "string at 13325",
+      "path": [
+        "reverse",
+        "ROT20",
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "fqp{KscfabKpluK}",
+      "source": "string at 13325",
+      "path": [
+        "ROT3",
+        "XOR 0x14"
+      ]
+    },
+    {
+      "flag": "mP{vm`avP~hmjiPagdP|ynyPajjacP}",
+      "source": "string at 13325",
+      "path": [
+        "ROT13",
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "kh{Fms|qpFhrwFo`}",
+      "source": "string at 13325",
+      "path": [
+        "ROT16",
+        "XOR 0x19"
+      ]
+    },
+    {
+      "flag": "pp{JctcfJ~}",
+      "source": "string at 13325",
+      "path": [
+        "reverse",
+        "ROT13",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "kl{xkV}",
+      "source": "string at 13325",
+      "path": [
+        "ROT16",
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "sJm{|yxJ`zgJov}",
+      "source": "string at 13325",
+      "path": [
+        "ROT20",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "PP{jPxmj}",
+      "source": "string at 13325",
+      "path": [
+        "ROT16",
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "cpMfxwz{Mcy|MdkvkMczzc}",
+      "source": "string at 13325",
+      "path": [
+        "ROT16",
+        "XOR 0x12"
+      ]
+    },
+    {
+      "flag": "ii{bLai}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "ROT13",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "SSnb{emSv}",
+      "source": "string at 13376",
+      "path": [
+        "ROT22",
+        "XOR 0x0c"
+      ]
+    },
+    {
+      "flag": "dfh{R}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "ROT17",
+        "XOR 0x0d"
+      ]
+    },
+    {
+      "flag": "Tybby{T}",
+      "source": "string at 13376",
+      "path": [
+        "ROT17",
+        "XOR 0x0b"
+      ]
+    },
+    {
+      "flag": "qnqT{oog~T}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "ROT17",
+        "XOR 0x0b"
+      ]
+    },
+    {
+      "flag": "VVo{hdlVm|ddpV`g`}",
+      "source": "string at 13376",
+      "path": [
+        "XOR 0x09"
+      ]
+    },
+    {
+      "flag": "vEl{l}",
+      "source": "string at 13376",
+      "path": [
+        "ROT13",
+        "XOR 0x1a"
+      ]
+    },
+    {
+      "flag": "JJfp{ogJd}",
+      "source": "string at 13376",
+      "path": [
+        "ROT13",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "pp{JrctcJyoo}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "ROT13",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "oqWpgoo{Wk`kfW}",
+      "source": "string at 13376",
+      "path": [
+        "ROT20",
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "kW{oogpWqo}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "ROT20",
+        "XOR 0x08"
+      ]
+    },
+    {
+      "flag": "nCpryyrC{j}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "ROT13",
+        "XOR 0x1c"
+      ]
+    },
+    {
+      "flag": "nbjPkzbbvPfaf{Pn}",
+      "source": "string at 13376",
+      "path": [
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "nP{fafPvbbzkPjbn}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "XOR 0x0f"
+      ]
+    },
+    {
+      "flag": "QQtb{iwQvaii}",
+      "source": "string at 13376",
+      "path": [
+        "ROT20",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "bb{Q`mfmQ}",
+      "source": "string at 13376",
+      "path": [
+        "reverse",
+        "ROT20",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "Lp{p}",
+      "source": "string at 13376",
+      "path": [
+        "ROT20",
+        "XOR 0x13"
+      ]
+    },
+    {
+      "flag": "ii{o~bzizc}",
+      "source": "string at 13422",
+      "path": [
+        "ROT7",
+        "XOR 0x36"
+      ]
+    },
+    {
+      "flag": "pp{i`n|p|m}",
+      "source": "string at 13422",
+      "path": [
+        "ROT14",
+        "XOR 0x2f"
+      ]
+    },
+    {
+      "flag": "vv{kzvzhfo}",
+      "source": "string at 13422",
+      "path": [
+        "reverse",
+        "ROT14",
+        "XOR 0x29"
+      ]
+    },
+    {
+      "flag": "raul{vlf}",
+      "source": "string at 13445",
+      "path": [
+        "reverse",
+        "XOR 0x33"
+      ]
+    },
+    {
+      "flag": "llgr{lafl`v}",
+      "source": "string at 13445",
+      "path": [
+        "ROT13",
+        "XOR 0x33"
+      ]
+    },
+    {
+      "flag": "ll{|eluzlt`q}",
+      "source": "string at 13445",
+      "path": [
+        "ROT1",
+        "XOR 0x33"
+      ]
+    },
+    {
+      "flag": "iixctizyi{o~bziy}",
+      "source": "string at 13445",
+      "path": [
+        "ROT7",
+        "XOR 0x36"
+      ]
+    },
+    {
+      "flag": "mmgp{madmft}",
+      "source": "string at 13445",
+      "path": [
+        "ROT14",
+        "XOR 0x32"
+      ]
+    },
+    {
+      "flag": "cc{ricytczn}",
+      "source": "string at 13445",
+      "path": [
+        "XOR 0x3c"
+      ]
+    },
+    {
+      "flag": "paum{tmd}",
+      "source": "string at 13445",
+      "path": [
+        "reverse",
+        "ROT1",
+        "XOR 0x32"
+      ]
+    },
+    {
+      "flag": "hk{i}",
+      "source": "string at 13445",
+      "path": [
+        "ROT7",
+        "XOR 0x24"
+      ]
+    },
+    {
+      "flag": "lph{ko}",
+      "source": "string at 13445",
+      "path": [
+        "ROT7",
+        "XOR 0x24"
+      ]
+    },
+    {
+      "flag": "qq{lgq}",
+      "source": "string at 13445",
+      "path": [
+        "ROT14",
+        "XOR 0x2e"
+      ]
+    },
+    {
+      "flag": "nvj{o}",
+      "source": "string at 13445",
+      "path": [
+        "reverse",
+        "ROT7",
+        "XOR 0x22"
+      ]
+    },
+    {
+      "flag": "ok{hpl}",
+      "source": "string at 13445",
+      "path": [
+        "reverse",
+        "ROT7",
+        "XOR 0x24"
+      ]
+    },
+    {
+      "flag": "jgo{pfj`gj}",
+      "source": "string at 13445",
+      "path": [
+        "ROT13",
+        "reverse",
+        "XOR 0x35"
+      ]
+    },
+    {
+      "flag": "jjr{`jp}",
+      "source": "string at 13445",
+      "path": [
+        "XOR 0x35"
+      ]
+    },
+    {
+      "flag": "pp{ngp}",
+      "source": "string at 13445",
+      "path": [
+        "ROT13",
+        "XOR 0x2f"
+      ]
+    },
+    {
+      "flag": "jj{`wjyzjxl}",
+      "source": "string at 13445",
+      "path": [
+        "ROT7",
+        "XOR 0x35"
+      ]
+    },
+    {
+      "flag": "yp{i`n|py}",
+      "source": "string at 13445",
+      "path": [
+        "ROT14",
+        "XOR 0x2f"
+      ]
+    },
+    {
+      "flag": "js{wfrj|sjcz}",
+      "source": "string at 13445",
+      "path": [
+        "reverse",
+        "ROT1",
+        "XOR 0x35"
+      ]
+    },
+    {
+      "flag": "wzrfm{w}",
+      "source": "string at 13445",
+      "path": [
+        "ROT13",
+        "reverse",
+        "XOR 0x28"
+      ]
+    },
+    {
+      "flag": "uev{xuv}",
+      "source": "string at 13464",
+      "path": [
+        "reverse",
+        "XOR 0x3a"
+      ]
+    },
+    {
+      "flag": "otj{zoj}",
+      "source": "string at 13464",
+      "path": [
+        "reverse",
+        "ROT15",
+        "XOR 0x2b"
+      ]
+    },
+    {
+      "flag": "fqp{kf}",
+      "source": "string at 13464",
+      "path": [
+        "ROT3",
+        "XOR 0x34"
+      ]
+    },
+    {
+      "flag": "rAz{r}",
+      "source": "string at 13573",
+      "path": [
+        "ROT11",
+        "XOR 0x1e"
+      ]
+    },
+    {
+      "flag": "lQz{l}",
+      "source": "string at 13573",
+      "path": [
+        "ROT1",
+        "XOR 0x0e"
+      ]
+    },
+    {
+      "flag": "pyq{t}",
+      "source": "string at 13620",
+      "path": [
+        "reverse",
+        "XOR 0x15"
+      ]
+    },
+    {
+      "flag": "gn{k}",
+      "source": "string at 13620",
+      "path": [
+        "ROT16",
+        "XOR 0x1f"
+      ]
+    },
+    {
+      "flag": "MMwfbM{p}",
+      "source": "string at 13620",
+      "path": [
+        "ROT1",
+        "XOR 0x12"
+      ]
+    }
+  ],
+  "elf": {
+    "bits": 64,
+    "endian": "little",
+    "machine": 62,
+    "entry": "0x1060",
+    "type": 3,
+    "PIE_hint": "ET_DYN: shared object or PIE",
+    "NX_stack": "non-executable stack requested",
+    "RELRO": "GNU_RELRO present; full/partial requires dynamic binding inspection"
+  },
+  "findings": [
+    {
+      "kind": "review",
+      "message": "Interesting names found; presence does not prove vulnerability or actual use.",
+      "names": [
+        "strcmp"
+      ]
+    }
+  ],
+  "embedded_signatures": [
+    {
+      "type": "ELF",
+      "offset": 0
+    }
+  ],
+  "ascii_strings": [
+    {
+      "offset": 916,
+      "text": "/lib64/ld-linux-x86-64.so.2"
+    },
+    {
+      "offset": 1177,
+      "text": "puts"
+    },
+    {
+      "offset": 1182,
+      "text": "__libc_start_main"
+    },
+    {
+      "offset": 1200,
+      "text": "__cxa_finalize"
+    },
+    {
+      "offset": 1215,
+      "text": "strcmp"
+    },
+    {
+      "offset": 1222,
+      "text": "libc.so.6"
+    },
+    {
+      "offset": 1232,
+      "text": "GLIBC_2.2.5"
+    },
+    {
+      "offset": 1244,
+      "text": "GLIBC_2.34"
+    },
+    {
+      "offset": 1255,
+      "text": "_ITM_deregisterTMCloneTable"
+    },
+    {
+      "offset": 1283,
+      "text": "__gmon_start__"
+    },
+    {
+      "offset": 1298,
+      "text": "_ITM_registerTMCloneTable"
+    },
+    {
+      "offset": 4205,
+      "text": "PTE1"
+    },
+    {
+      "offset": 4363,
+      "text": "u+UH"
+    },
+    {
+      "offset": 8196,
+      "text": "jashper-ctf"
+    },
+    {
+      "offset": 8208,
+      "text": "flag{inspect_the_comparison}"
+    },
+    {
+      "offset": 8237,
+      "text": "Try again"
+    },
+    {
+      "offset": 8399,
+      "text": ";*3$\""
+    },
+    {
+      "offset": 12320,
+      "text": "GCC: (Debian 14.2.0-19) 14.2.0"
+    },
+    {
+      "offset": 13241,
+      "text": "Scrt1.o"
+    },
+    {
+      "offset": 13249,
+      "text": "__abi_tag"
+    },
+    {
+      "offset": 13259,
+      "text": "crtstuff.c"
+    },
+    {
+      "offset": 13270,
+      "text": "deregister_tm_clones"
+    },
+    {
+      "offset": 13291,
+      "text": "__do_global_dtors_aux"
+    },
+    {
+      "offset": 13313,
+      "text": "completed.0"
+    },
+    {
+      "offset": 13325,
+      "text": "__do_global_dtors_aux_fini_array_entry"
+    },
+    {
+      "offset": 13364,
+      "text": "frame_dummy"
+    },
+    {
+      "offset": 13376,
+      "text": "__frame_dummy_init_array_entry"
+    },
+    {
+      "offset": 13407,
+      "text": "reverse_demo.c"
+    },
+    {
+      "offset": 13422,
+      "text": "__FRAME_END__"
+    },
+    {
+      "offset": 13436,
+      "text": "_DYNAMIC"
+    },
+    {
+      "offset": 13445,
+      "text": "__GNU_EH_FRAME_HDR"
+    },
+    {
+      "offset": 13464,
+      "text": "_GLOBAL_OFFSET_TABLE_"
+    },
+    {
+      "offset": 13486,
+      "text": "__libc_start_main@GLIBC_2.34"
+    },
+    {
+      "offset": 13515,
+      "text": "_ITM_deregisterTMCloneTable"
+    },
+    {
+      "offset": 13543,
+      "text": "puts@GLIBC_2.2.5"
+    },
+    {
+      "offset": 13560,
+      "text": "_edata"
+    },
+    {
+      "offset": 13567,
+      "text": "_fini"
+    },
+    {
+      "offset": 13573,
+      "text": "__data_start"
+    },
+    {
+      "offset": 13586,
+      "text": "strcmp@GLIBC_2.2.5"
+    },
+    {
+      "offset": 13605,
+      "text": "__gmon_start__"
+    },
+    {
+      "offset": 13620,
+      "text": "__dso_handle"
+    },
+    {
+      "offset": 13633,
+      "text": "_IO_stdin_used"
+    },
+    {
+      "offset": 13648,
+      "text": "_end"
+    },
+    {
+      "offset": 13653,
+      "text": "__bss_start"
+    },
+    {
+      "offset": 13665,
+      "text": "main"
+    },
+    {
+      "offset": 13670,
+      "text": "__TMC_END__"
+    },
+    {
+      "offset": 13682,
+      "text": "_ITM_registerTMCloneTable"
+    },
+    {
+      "offset": 13708,
+      "text": "__cxa_finalize@GLIBC_2.2.5"
+    },
+    {
+      "offset": 13735,
+      "text": "_init"
+    },
+    {
+      "offset": 13742,
+      "text": ".symtab"
+    },
+    {
+      "offset": 13750,
+      "text": ".strtab"
+    },
+    {
+      "offset": 13758,
+      "text": ".shstrtab"
+    },
+    {
+      "offset": 13768,
+      "text": ".note.gnu.property"
+    },
+    {
+      "offset": 13787,
+      "text": ".note.gnu.build-id"
+    },
+    {
+      "offset": 13806,
+      "text": ".interp"
+    },
+    {
+      "offset": 13814,
+      "text": ".gnu.hash"
+    },
+    {
+      "offset": 13824,
+      "text": ".dynsym"
+    },
+    {
+      "offset": 13832,
+      "text": ".dynstr"
+    },
+    {
+      "offset": 13840,
+      "text": ".gnu.version"
+    },
+    {
+      "offset": 13853,
+      "text": ".gnu.version_r"
+    },
+    {
+      "offset": 13868,
+      "text": ".rela.dyn"
+    },
+    {
+      "offset": 13878,
+      "text": ".rela.plt"
+    },
+    {
+      "offset": 13888,
+      "text": ".init"
+    },
+    {
+      "offset": 13894,
+      "text": ".plt.got"
+    },
+    {
+      "offset": 13903,
+      "text": ".text"
+    },
+    {
+      "offset": 13909,
+      "text": ".fini"
+    },
+    {
+      "offset": 13915,
+      "text": ".rodata"
+    },
+    {
+      "offset": 13923,
+      "text": ".eh_frame_hdr"
+    },
+    {
+      "offset": 13937,
+      "text": ".eh_frame"
+    },
+    {
+      "offset": 13947,
+      "text": ".note.ABI-tag"
+    },
+    {
+      "offset": 13961,
+      "text": ".init_array"
+    },
+    {
+      "offset": 13973,
+      "text": ".fini_array"
+    },
+    {
+      "offset": 13985,
+      "text": ".dynamic"
+    },
+    {
+      "offset": 13994,
+      "text": ".got.plt"
+    },
+    {
+      "offset": 14003,
+      "text": ".data"
+    },
+    {
+      "offset": 14009,
+      "text": ".bss"
+    },
+    {
+      "offset": 14014,
+      "text": ".comment"
+    }
+  ],
+  "utf16le_strings": [],
+  "archive": null,
+  "decoded_layers": [
+    {
+      "source": "string at 1182",
+      "flags": [
+        {
+          "flag": "AAijspAz{r}",
+          "path": [
+            "ROT11",
+            "XOR 0x1e"
+          ]
+        },
+        {
+          "flag": "mWdb{dcW}",
+          "path": [
+            "reverse",
+            "ROT18",
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "QQjoz{Qeb}",
+          "path": [
+            "ROT18",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "QQcdmjQz{l}",
+          "path": [
+            "ROT1",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "WW{xabWri`qiW|`x}",
+          "path": [
+            "ROT7",
+            "XOR 0x08"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 1200",
+      "flags": [
+        {
+          "flag": "HH{p}",
+          "path": [
+            "ROT9",
+            "XOR 0x17"
+          ]
+        },
+        {
+          "flag": "bof{n}",
+          "path": [
+            "reverse",
+            "ROT6",
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "wx{pex}",
+          "path": [
+            "ROT3",
+            "reverse",
+            "XOR 0x14"
+          ]
+        },
+        {
+          "flag": "MM{vuM~}",
+          "path": [
+            "ROT6",
+            "XOR 0x12"
+          ]
+        },
+        {
+          "flag": "QQ{~}",
+          "path": [
+            "ROT18",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "MMtsvM{~cv}",
+          "path": [
+            "ROT3",
+            "XOR 0x12"
+          ]
+        },
+        {
+          "flag": "GG{`yG~qvytqb}",
+          "path": [
+            "XOR 0x18"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 1255",
+      "flags": [
+        {
+          "flag": "deLax{~GYLtalw}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x0d"
+          ]
+        },
+        {
+          "flag": "wlEr{x}",
+          "path": [
+            "reverse",
+            "ROT25",
+            "XOR 0x16"
+          ]
+        },
+        {
+          "flag": "yjy{uedyjDO_linyD}",
+          "path": [
+            "ROT15",
+            "XOR 0x0d"
+          ]
+        },
+        {
+          "flag": "hjdtuh{U^N}",
+          "path": [
+            "ROT15",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "DVml{ln`z}",
+          "path": [
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "CUHQCxyny{uohynHQ_psryH}",
+          "path": [
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "yly{eotylTA_fc`yT}",
+          "path": [
+            "ROT7",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "gfOb{x}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "grge{qjgrJ_Ax}",
+          "path": [
+            "ROT7",
+            "XOR 0x0b"
+          ]
+        },
+        {
+          "flag": "Lpwbwu{a`wb@_Qx}",
+          "path": [
+            "ROT25",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "toFqx{~WYFdqfg}",
+          "path": [
+            "reverse",
+            "ROT25",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "wu{afw`F_Q~}",
+          "path": [
+            "XOR 0x12"
+          ]
+        },
+        {
+          "flag": "qz{xWY@fq`g}",
+          "path": [
+            "reverse",
+            "XOR 0x14"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 1283",
+      "flags": [
+        {
+          "flag": "EEnh{niEtuw}",
+          "path": [
+            "reverse",
+            "XOR 0x1a"
+          ]
+        },
+        {
+          "flag": "LLrj{riLfeg}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "AAlfdgAz{r}",
+          "path": [
+            "ROT11",
+            "XOR 0x1e"
+          ]
+        },
+        {
+          "flag": "CC{qsrCoh}",
+          "path": [
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "LLrtz{L~}",
+          "path": [
+            "ROT20",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "JJ{ac`Jot}",
+          "path": [
+            "ROT7",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "aQz{l}",
+          "path": [
+            "ROT1",
+            "XOR 0x0e"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 1298",
+      "flags": [
+        {
+          "flag": "RUDORjy{uedyjDO_linyD}",
+          "path": [
+            "ROT15",
+            "XOR 0x0d"
+          ]
+        },
+        {
+          "flag": "deLax{~GYLtalw}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x0d"
+          ]
+        },
+        {
+          "flag": "wlEr{x}",
+          "path": [
+            "reverse",
+            "ROT25",
+            "XOR 0x16"
+          ]
+        },
+        {
+          "flag": "hjdtuh{U^N}",
+          "path": [
+            "ROT15",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "CUHQCny{uohynHQ_psryH}",
+          "path": [
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "JETAJly{eotylTA_fc`yT}",
+          "path": [
+            "ROT7",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "DV{ln`z}",
+          "path": [
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "TN{fhpz}",
+          "path": [
+            "ROT18",
+            "XOR 0x11"
+          ]
+        },
+        {
+          "flag": "J_Trge{qjgrJ_Ax}",
+          "path": [
+            "ROT7",
+            "XOR 0x0b"
+          ]
+        },
+        {
+          "flag": "gfOb{x}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "Lbwu{a`wb@_Qx}",
+          "path": [
+            "ROT25",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "toFqx{~WYFdqfg}",
+          "path": [
+            "reverse",
+            "ROT25",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "V_Epmc{qvmpV_O~}",
+          "path": [
+            "ROT18",
+            "XOR 0x1a"
+          ]
+        },
+        {
+          "flag": "wu{afw`F_Q~}",
+          "path": [
+            "XOR 0x12"
+          ]
+        },
+        {
+          "flag": "qz{xWY@fq`g}",
+          "path": [
+            "reverse",
+            "XOR 0x14"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13270",
+      "flags": [
+        {
+          "flag": "Or{~}",
+          "path": [
+            "ROT25",
+            "XOR 0x10"
+          ]
+        },
+        {
+          "flag": "hjdtuh{Cu~Cn}",
+          "path": [
+            "ROT15",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "ml{ln`z}",
+          "path": [
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "pslqFszFj{|}",
+          "path": [
+            "ROT16",
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "ywml{n@ls@}",
+          "path": [
+            "ROT25",
+            "XOR 0x1f"
+          ]
+        },
+        {
+          "flag": "tvpzet{Je|Jl}",
+          "path": [
+            "ROT22",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "ywmj{lAjsA}",
+          "path": [
+            "XOR 0x1e"
+          ]
+        },
+        {
+          "flag": "mn{n`b|}",
+          "path": [
+            "ROT1",
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "hfdz{h}",
+          "path": [
+            "ROT1",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "nuzuwq{duzKd}",
+          "path": [
+            "ROT22",
+            "XOR 0x14"
+          ]
+        },
+        {
+          "flag": "lmpmoaqrmpGr{Gkz}",
+          "path": [
+            "ROT16",
+            "XOR 0x18"
+          ]
+        },
+        {
+          "flag": "wkz{|mA}",
+          "path": [
+            "reverse",
+            "ROT16",
+            "XOR 0x1e"
+          ]
+        },
+        {
+          "flag": "Mb{Mkzyxs}",
+          "path": [
+            "ROT22",
+            "XOR 0x12"
+          ]
+        },
+        {
+          "flag": "ywgf{hPfmP}",
+          "path": [
+            "ROT15",
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "vj{z}",
+          "path": [
+            "reverse",
+            "ROT16",
+            "XOR 0x1f"
+          ]
+        },
+        {
+          "flag": "kV{hmj}",
+          "path": [
+            "ROT15",
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "jmh{Vk`Vn}",
+          "path": [
+            "reverse",
+            "ROT15",
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "hFjuF{rwt}",
+          "path": [
+            "ROT25",
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "clPb{P}",
+          "path": [
+            "reverse",
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "ywgd{fQdmQ}",
+          "path": [
+            "ROT16",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "jGluG{twv}",
+          "path": [
+            "XOR 0x18"
+          ]
+        },
+        {
+          "flag": "vwt{GulGj}",
+          "path": [
+            "reverse",
+            "XOR 0x18"
+          ]
+        },
+        {
+          "flag": "Fp{Fkx}",
+          "path": [
+            "ROT15",
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "WbkW{jml}",
+          "path": [
+            "ROT16",
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "lmj{WkbW`}",
+          "path": [
+            "reverse",
+            "ROT16",
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "gqz{xwKy`Kfq`g}",
+          "path": [
+            "reverse",
+            "XOR 0x14"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13291",
+      "flags": [
+        {
+          "flag": "Ev{xuv}",
+          "path": [
+            "reverse",
+            "XOR 0x1a"
+          ]
+        },
+        {
+          "flag": "dSvidyxiS{adg`Sxb}",
+          "path": [
+            "ROT19",
+            "XOR 0x0c"
+          ]
+        },
+        {
+          "flag": "cbsIa{~}",
+          "path": [
+            "ROT19",
+            "XOR 0x16"
+          ]
+        },
+        {
+          "flag": "CCxsC{ps~}",
+          "path": [
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "gz{Wi}",
+          "path": [
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "aflKd{xeuK}",
+          "path": [
+            "reverse",
+            "ROT23",
+            "XOR 0x14"
+          ]
+        },
+        {
+          "flag": "nCvsnyxsC{knijCxd}",
+          "path": [
+            "ROT3",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "hVz{f}",
+          "path": [
+            "reverse",
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "uv{xuF}",
+          "path": [
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "Fux{vu~Fv}",
+          "path": [
+            "reverse",
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "mncPk{`}",
+          "path": [
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "lmpk{@s~}",
+          "path": [
+            "reverse",
+            "XOR 0x1f"
+          ]
+        },
+        {
+          "flag": "kj{Msc~}",
+          "path": [
+            "ROT23",
+            "XOR 0x12"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13325",
+      "flags": [
+        {
+          "flag": "SSxiS{ni~}",
+          "path": [
+            "ROT16",
+            "XOR 0x0c"
+          ]
+        },
+        {
+          "flag": "Ev{xuv}",
+          "path": [
+            "reverse",
+            "XOR 0x1a"
+          ]
+        },
+        {
+          "flag": "NNvcN{~ctu~NvfcdgNuipNx}",
+          "path": [
+            "ROT3",
+            "XOR 0x11"
+          ]
+        },
+        {
+          "flag": "EvkvsE{b~Elohm}",
+          "path": [
+            "reverse",
+            "ROT3",
+            "XOR 0x1a"
+          ]
+        },
+        {
+          "flag": "CCxsC{ps~}",
+          "path": [
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "ihcSk{~yzShtmSe`}",
+          "path": [
+            "ROT3",
+            "XOR 0x0c"
+          ]
+        },
+        {
+          "flag": "gz{Wi}",
+          "path": [
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "nCvsnyxsC{knijCxd}",
+          "path": [
+            "ROT3",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "sreCm{~yzCrtwCoj}",
+          "path": [
+            "ROT13",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "LLgvLdqvabqLgyv{zLbx}",
+          "path": [
+            "ROT16",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "ghQv{oQ}",
+          "path": [
+            "reverse",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "wnKf{aKyx}",
+          "path": [
+            "reverse",
+            "ROT20",
+            "XOR 0x14"
+          ]
+        },
+        {
+          "flag": "fqp{KscfabKpluK}",
+          "path": [
+            "ROT3",
+            "XOR 0x14"
+          ]
+        },
+        {
+          "flag": "mP{vm`avP~hmjiPagdP|ynyPajjacP}",
+          "path": [
+            "ROT13",
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "kh{Fms|qpFhrwFo`}",
+          "path": [
+            "ROT16",
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "pp{JctcfJ~}",
+          "path": [
+            "reverse",
+            "ROT13",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "hVz{f}",
+          "path": [
+            "reverse",
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "mncPk{`}",
+          "path": [
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "kl{xkV}",
+          "path": [
+            "ROT16",
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "sJm{|yxJ`zgJov}",
+          "path": [
+            "ROT20",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "PP{jPxmj}",
+          "path": [
+            "ROT16",
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "lmpk{@s~}",
+          "path": [
+            "reverse",
+            "XOR 0x1f"
+          ]
+        },
+        {
+          "flag": "uv{xuF}",
+          "path": [
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "Fux{vu~Fv}",
+          "path": [
+            "reverse",
+            "XOR 0x19"
+          ]
+        },
+        {
+          "flag": "cpMfxwz{Mcy|MdkvkMczzc}",
+          "path": [
+            "ROT16",
+            "XOR 0x12"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13376",
+      "flags": [
+        {
+          "flag": "ii{bLai}",
+          "path": [
+            "reverse",
+            "ROT13",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "SSnb{emSv}",
+          "path": [
+            "ROT22",
+            "XOR 0x0c"
+          ]
+        },
+        {
+          "flag": "dfh{R}",
+          "path": [
+            "reverse",
+            "ROT17",
+            "XOR 0x0d"
+          ]
+        },
+        {
+          "flag": "Tybby{T}",
+          "path": [
+            "ROT17",
+            "XOR 0x0b"
+          ]
+        },
+        {
+          "flag": "qnqT{oog~T}",
+          "path": [
+            "reverse",
+            "ROT17",
+            "XOR 0x0b"
+          ]
+        },
+        {
+          "flag": "VVo{hdlVm|ddpV`g`}",
+          "path": [
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "vEl{l}",
+          "path": [
+            "ROT13",
+            "XOR 0x1a"
+          ]
+        },
+        {
+          "flag": "JJfp{ogJd}",
+          "path": [
+            "ROT13",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "pp{JrctcJyoo}",
+          "path": [
+            "reverse",
+            "ROT13",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "oqWpgoo{Wk`kfW}",
+          "path": [
+            "ROT20",
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "kW{oogpWqo}",
+          "path": [
+            "reverse",
+            "ROT20",
+            "XOR 0x08"
+          ]
+        },
+        {
+          "flag": "nCpryyrC{j}",
+          "path": [
+            "reverse",
+            "ROT13",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "nbjPkzbbvPfaf{Pn}",
+          "path": [
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "nP{fafPvbbzkPjbn}",
+          "path": [
+            "reverse",
+            "XOR 0x0f"
+          ]
+        },
+        {
+          "flag": "QQtb{iwQvaii}",
+          "path": [
+            "ROT20",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "bb{Q`mfmQ}",
+          "path": [
+            "reverse",
+            "ROT20",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "Lp{p}",
+          "path": [
+            "ROT20",
+            "XOR 0x13"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13422",
+      "flags": [
+        {
+          "flag": "ii{o~bzizc}",
+          "path": [
+            "ROT7",
+            "XOR 0x36"
+          ]
+        },
+        {
+          "flag": "pp{i`n|p|m}",
+          "path": [
+            "ROT14",
+            "XOR 0x2f"
+          ]
+        },
+        {
+          "flag": "vv{kzvzhfo}",
+          "path": [
+            "reverse",
+            "ROT14",
+            "XOR 0x29"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13445",
+      "flags": [
+        {
+          "flag": "raul{vlf}",
+          "path": [
+            "reverse",
+            "XOR 0x33"
+          ]
+        },
+        {
+          "flag": "llgr{lafl`v}",
+          "path": [
+            "ROT13",
+            "XOR 0x33"
+          ]
+        },
+        {
+          "flag": "ll{|eluzlt`q}",
+          "path": [
+            "ROT1",
+            "XOR 0x33"
+          ]
+        },
+        {
+          "flag": "iixctizyi{o~bziy}",
+          "path": [
+            "ROT7",
+            "XOR 0x36"
+          ]
+        },
+        {
+          "flag": "mmgp{madmft}",
+          "path": [
+            "ROT14",
+            "XOR 0x32"
+          ]
+        },
+        {
+          "flag": "cc{ricytczn}",
+          "path": [
+            "XOR 0x3c"
+          ]
+        },
+        {
+          "flag": "paum{tmd}",
+          "path": [
+            "reverse",
+            "ROT1",
+            "XOR 0x32"
+          ]
+        },
+        {
+          "flag": "hk{i}",
+          "path": [
+            "ROT7",
+            "XOR 0x24"
+          ]
+        },
+        {
+          "flag": "lph{ko}",
+          "path": [
+            "ROT7",
+            "XOR 0x24"
+          ]
+        },
+        {
+          "flag": "qq{lgq}",
+          "path": [
+            "ROT14",
+            "XOR 0x2e"
+          ]
+        },
+        {
+          "flag": "nvj{o}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x22"
+          ]
+        },
+        {
+          "flag": "ok{hpl}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x24"
+          ]
+        },
+        {
+          "flag": "jgo{pfj`gj}",
+          "path": [
+            "ROT13",
+            "reverse",
+            "XOR 0x35"
+          ]
+        },
+        {
+          "flag": "jjr{`jp}",
+          "path": [
+            "XOR 0x35"
+          ]
+        },
+        {
+          "flag": "pp{ngp}",
+          "path": [
+            "ROT13",
+            "XOR 0x2f"
+          ]
+        },
+        {
+          "flag": "jj{`wjyzjxl}",
+          "path": [
+            "ROT7",
+            "XOR 0x35"
+          ]
+        },
+        {
+          "flag": "yp{i`n|py}",
+          "path": [
+            "ROT14",
+            "XOR 0x2f"
+          ]
+        },
+        {
+          "flag": "js{wfrj|sjcz}",
+          "path": [
+            "reverse",
+            "ROT1",
+            "XOR 0x35"
+          ]
+        },
+        {
+          "flag": "wzrfm{w}",
+          "path": [
+            "ROT13",
+            "reverse",
+            "XOR 0x28"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13464",
+      "flags": [
+        {
+          "flag": "uev{xuv}",
+          "path": [
+            "reverse",
+            "XOR 0x3a"
+          ]
+        },
+        {
+          "flag": "otj{zoj}",
+          "path": [
+            "reverse",
+            "ROT15",
+            "XOR 0x2b"
+          ]
+        },
+        {
+          "flag": "fqp{kf}",
+          "path": [
+            "ROT3",
+            "XOR 0x34"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13515",
+      "flags": [
+        {
+          "flag": "deLax{~GYLtalw}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x0d"
+          ]
+        },
+        {
+          "flag": "wlEr{x}",
+          "path": [
+            "reverse",
+            "ROT25",
+            "XOR 0x16"
+          ]
+        },
+        {
+          "flag": "yjy{uedyjDO_linyD}",
+          "path": [
+            "ROT15",
+            "XOR 0x0d"
+          ]
+        },
+        {
+          "flag": "hjdtuh{U^N}",
+          "path": [
+            "ROT15",
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "DVml{ln`z}",
+          "path": [
+            "XOR 0x09"
+          ]
+        },
+        {
+          "flag": "CUHQCxyny{uohynHQ_psryH}",
+          "path": [
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "yly{eotylTA_fc`yT}",
+          "path": [
+            "ROT7",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "gfOb{x}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x0e"
+          ]
+        },
+        {
+          "flag": "grge{qjgrJ_Ax}",
+          "path": [
+            "ROT7",
+            "XOR 0x0b"
+          ]
+        },
+        {
+          "flag": "Lpwbwu{a`wb@_Qx}",
+          "path": [
+            "ROT25",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "toFqx{~WYFdqfg}",
+          "path": [
+            "reverse",
+            "ROT25",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "wu{afw`F_Q~}",
+          "path": [
+            "XOR 0x12"
+          ]
+        },
+        {
+          "flag": "qz{xWY@fq`g}",
+          "path": [
+            "reverse",
+            "XOR 0x14"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13573",
+      "flags": [
+        {
+          "flag": "rAz{r}",
+          "path": [
+            "ROT11",
+            "XOR 0x1e"
+          ]
+        },
+        {
+          "flag": "lQz{l}",
+          "path": [
+            "ROT1",
+            "XOR 0x0e"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13605",
+      "flags": [
+        {
+          "flag": "EEnh{niEtuw}",
+          "path": [
+            "reverse",
+            "XOR 0x1a"
+          ]
+        },
+        {
+          "flag": "LLrj{riLfeg}",
+          "path": [
+            "reverse",
+            "ROT7",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "AAlfdgAz{r}",
+          "path": [
+            "ROT11",
+            "XOR 0x1e"
+          ]
+        },
+        {
+          "flag": "CC{qsrCoh}",
+          "path": [
+            "XOR 0x1c"
+          ]
+        },
+        {
+          "flag": "LLrtz{L~}",
+          "path": [
+            "ROT20",
+            "XOR 0x13"
+          ]
+        },
+        {
+          "flag": "JJ{ac`Jot}",
+          "path": [
+            "ROT7",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "aQz{l}",
+          "path": [
+            "ROT1",
+            "XOR 0x0e"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "string at 13620",
+      "flags": [
+        {
+          "flag": "pyq{t}",
+          "path": [
+            "reverse",
+            "XOR 0x15"
+          ]
+        },
+        {
+          "flag": "gn{k}",
+          "path": [
+            "ROT16",
+            "XOR 0x1f"
+          ]
+        },
+        {
+          "flag": "MMwfbM{p}",
+          "path": [
+            "ROT1",
+            "XOR 0x12"
+          ]
+        }
+      ]
+    }
+  ],
+  "external_tools": [
+    {
+      "tool": "file",
+      "status": "ok",
+      "exit_code": 0,
+      "elapsed_seconds": 0.04,
+      "output": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=96578e0639c03a66b910d8a6e1d53e8e184277e6, for GNU/Linux 3.2.0, not stripped\n",
+      "truncated": false,
+      "command": [
+        "/usr/bin/file",
+        "-b",
+        "/tmp/ctf-workbench-demo"
+      ]
+    },
+    {
+      "tool": "readelf",
+      "status": "ok",
+      "exit_code": 0,
+      "elapsed_seconds": 0.05,
+      "output": "ELF Header:\n  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 \n  Class:                             ELF64\n  Data:                              2's complement, little endian\n  Version:                           1 (current)\n  OS/ABI:                            UNIX - System V\n  ABI Version:                       0\n  Type:                              DYN (Position-Independent Executable file)\n  Machine:                           Advanced Micro Devices X86-64\n  Version:                           0x1\n  Entry point address:               0x1060\n  Start of program headers:          64 (bytes into file)\n  Start of section headers:          14024 (bytes into file)\n  Flags:                             0x0\n  Size of this header:               64 (bytes)\n  Size of program headers:           56 (bytes)\n  Number of program headers:         14\n  Size of section headers:           64 (bytes)\n  Number of section headers:         31\n  Section header string table index: 30\n\nSection Headers:\n  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al\n  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0\n  [ 1] .note.gnu.property NOTE            0000000000000350 000350 000020 00   A  0   0  8\n  [ 2] .note.gnu.build-id NOTE            0000000000000370 000370 000024 00   A  0   0  4\n  [ 3] .interp           PROGBITS        0000000000000394 000394 00001c 00   A  0   0  1\n  [ 4] .gnu.hash         GNU_HASH        00000000000003b0 0003b0 000024 00   A  5   0  8\n  [ 5] .dynsym           DYNSYM          00000000000003d8 0003d8 0000c0 18   A  6   1  8\n  [ 6] .dynstr           STRTAB          0000000000000498 000498 000094 00   A  0   0  1\n  [ 7] .gnu.version      VERSYM          000000000000052c 00052c 000010 02   A  5   0  2\n  [ 8] .gnu.version_r    VERNEED         0000000000000540 000540 000030 00   A  6   1  8\n  [ 9] .rela.dyn         RELA            0000000000000570 000570 0000c0 18   A  5   0  8\n  [10] .rela.plt         RELA            0000000000000630 000630 000030 18  AI  5  24  8\n  [11] .init             PROGBITS        0000000000001000 001000 000017 00  AX  0   0  4\n  [12] .plt              PROGBITS        0000000000001020 001020 000030 10  AX  0   0 16\n  [13] .plt.got          PROGBITS        0000000000001050 001050 000008 08  AX  0   0  8\n  [14] .text             PROGBITS        0000000000001060 001060 000146 00  AX  0   0 16\n  [15] .fini             PROGBITS        00000000000011a8 0011a8 000009 00  AX  0   0  4\n  [16] .rodata           PROGBITS        0000000000002000 002000 000037 00   A  0   0  4\n  [17] .eh_frame_hdr     PROGBITS        0000000000002038 002038 00002c 00   A  0   0  4\n  [18] .eh_frame         PROGBITS        0000000000002068 002068 0000ac 00   A  0   0  8\n  [19] .note.ABI-tag     NOTE            0000000000002114 002114 000020 00   A  0   0  4\n  [20] .init_array       INIT_ARRAY      0000000000003dd0 002dd0 000008 08  WA  0   0  8\n  [21] .fini_array       FINI_ARRAY      0000000000003dd8 002dd8 000008 08  WA  0   0  8\n  [22] .dynamic          DYNAMIC         0000000000003de0 002de0 0001e0 10  WA  6   0  8\n  [23] .got              PROGBITS        0000000000003fc0 002fc0 000028 08  WA  0   0  8\n  [24] .got.plt          PROGBITS        0000000000003fe8 002fe8 000028 08  WA  0   0  8\n  [25] .data             PROGBITS        0000000000004010 003010 000010 00  WA  0   0  8\n  [26] .bss              NOBITS          0000000000004020 003020 000008 00  WA  0   0  1\n  [27] .comment          PROGBITS        0000000000000000 003020 00001f 01  MS  0   0  1\n  [28] .symtab           SYMTAB          0000000000000000 003040 000378 18     29  18  8\n  [29] .strtab           STRTAB          0000000000000000 0033b8 0001f5 00      0   0  1\n  [30] .shstrtab         STRTAB          0000000000000000 0035ad 00011a 00      0   0  1\nKey to Flags:\n  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),\n  L (link order), O (extra OS processing required), G (group), T (TLS),\n  C (compressed), x (unknown), o (OS specific), E (exclude),\n  D (mbind), l (large), p (processor specific)\n\nProgram Headers:\n  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align\n  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000310 0x000310 R   0x8\n  INTERP         0x000394 0x0000000000000394 0x0000000000000394 0x00001c 0x00001c R   0x1\n      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]\n  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x000660 0x000660 R   0x1000\n  LOAD           0x001000 0x0000000000001000 0x0000000000001000 0x0001b1 0x0001b1 R E 0x1000\n  LOAD           0x002000 0x0000000000002000 0x0000000000002000 0x000134 0x000134 R   0x1000\n  LOAD           0x002dd0 0x0000000000003dd0 0x0000000000003dd0 0x000250 0x000258 RW  0x1000\n  DYNAMIC        0x002de0 0x0000000000003de0 0x0000000000003de0 0x0001e0 0x0001e0 RW  0x8\n  NOTE           0x000350 0x0000000000000350 0x0000000000000350 0x000020 0x000020 R   0x8\n  NOTE           0x000370 0x0000000000000370 0x0000000000000370 0x000024 0x000024 R   0x4\n  NOTE           0x002114 0x0000000000002114 0x0000000000002114 0x000020 0x000020 R   0x4\n  GNU_PROPERTY   0x000350 0x0000000000000350 0x0000000000000350 0x000020 0x000020 R   0x8\n  GNU_EH_FRAME   0x002038 0x0000000000002038 0x0000000000002038 0x00002c 0x00002c R   0x4\n  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x10\n  GNU_RELRO      0x002dd0 0x0000000000003dd0 0x0000000000003dd0 0x000230 0x000230 R   0x1\n\n Section to Segment mapping:\n  Segment Sections...\n   00     \n   01     .interp \n   02     .note.gnu.property .note.gnu.build-id .interp .gnu.hash .dynsym .dynstr .gnu.version .gnu.version_r .rela.dyn .rela.plt \n   03     .init .plt .plt.got .text .fini \n   04     .rodata .eh_frame_hdr .eh_frame .note.ABI-tag \n   05     .init_array .fini_array .dynamic .got .got.plt .data .bss \n   06     .dynamic \n   07     .note.gnu.property \n   08     .note.gnu.build-id \n   09     .note.ABI-tag \n   10     .note.gnu.property \n   11     .eh_frame_hdr \n   12     \n   13     .init_array .fini_array .dynamic .got \n\nDynamic section at offset 0x2de0 contains 26 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x000000000000000c (INIT)               0x1000\n 0x000000000000000d (FINI)               0x11a8\n 0x0000000000000019 (INIT_ARRAY)         0x3dd0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x3dd8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x3b0\n 0x0000000000000005 (STRTAB)             0x498\n 0x0000000000000006 (SYMTAB)             0x3d8\n 0x000000000000000a (STRSZ)              148 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000015 (DEBUG)              0x0\n 0x0000000000000003 (PLTGOT)             0x3fe8\n 0x0000000000000002 (PLTRELSZ)           48 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x630\n 0x0000000000000007 (RELA)               0x570\n 0x0000000000000008 (RELASZ)             192 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffb (FLAGS_1)            Flags: PIE\n 0x000000006ffffffe (VERNEED)            0x540\n 0x000000006fffffff (VERNEEDNUM)         1\n 0x000000006ffffff0 (VERSYM)             0x52c\n 0x000000006ffffff9 (RELACOUNT)          3\n 0x0000000000000000 (NULL)               0x0\n\nSymbol table '.dynsym' contains 8 entries:\n   Num:    Value          Size Type    Bind   Vis      Ndx Name\n     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT  UND \n     1: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __libc_start_main@GLIBC_2.34 (2)\n     2: 0000000000000000     0 NOTYPE  WEAK   DEFAULT  UND _ITM_deregisterTMCloneTable\n     3: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND puts@GLIBC_2.2.5 (3)\n     4: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND strcmp@GLIBC_2.2.5 (3)\n     5: 0000000000000000     0 NOTYPE  WEAK   DEFAULT  UND __gmon_start__\n     6: 0000000000000000     0 NOTYPE  WEAK   DEFAULT  UND _ITM_registerTMCloneTable\n     7: 0000000000000000     0 FUNC    WEAK   DEFAULT  UND __cxa_finalize@GLIBC_2.2.5 (3)\n\nSymbol table '.symtab' contains 37 entries:\n   Num:    Value          Size Type    Bind   Vis      Ndx Name\n     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT  UND \n     1: 0000000000000000     0 FILE    LOCAL  DEFAULT  ABS Scrt1.o\n     2: 0000000000002114    32 OBJECT  LOCAL  DEFAULT   19 __abi_tag\n     3: 0000000000000000     0 FILE    LOCAL  DEFAULT  ABS crtstuff.c\n     4: 0000000000001090     0 FUNC    LOCAL  DEFAULT   14 deregister_tm_clones\n     5: 00000000000010c0     0 FUNC    LOCAL  DEFAULT   14 register_tm_clones\n     6: 0000000000001100     0 FUNC    LOCAL  DEFAULT   14 __do_global_dtors_aux\n     7: 0000000000004020     1 OBJECT  LOCAL  DEFAULT   26 completed.0\n     8: 0000000000003dd8     0 OBJECT  LOCAL  DEFAULT   21 __do_global_dtors_aux_fini_array_entry\n     9: 0000000000001140     0 FUNC    LOCAL  DEFAULT   14 frame_dummy\n    10: 0000000000003dd0     0 OBJECT  LOCAL  DEFAULT   20 __frame_dummy_init_array_entry\n    11: 0000000000000000     0 FILE    LOCAL  DEFAULT  ABS reverse_demo.c\n    12: 0000000000000000     0 FILE    LOCAL  DEFAULT  ABS crtstuff.c\n    13: 0000000000002110     0 OBJECT  LOCAL  DEFAULT   18 __FRAME_END__\n    14: 0000000000000000     0 FILE    LOCAL  DEFAULT  ABS \n    15: 0000000000003de0     0 OBJECT  LOCAL  DEFAULT   22 _DYNAMIC\n    16: 0000000000002038     0 NOTYPE  LOCAL  DEFAULT   17 __GNU_EH_FRAME_HDR\n    17: 0000000000003fe8     0 OBJECT  LOCAL  DEFAULT   24 _GLOBAL_OFFSET_TABLE_\n    18: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __libc_start_main@GLIBC_2.34\n    19: 0000000000000000     0 NOTYPE  WEAK   DEFAULT  UND _ITM_deregisterTMCloneTable\n    20: 0000000000004010     0 NOTYPE  WEAK   DEFAULT   25 data_start\n    21: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND puts@GLIBC_2.2.5\n    22: 0000000000004020     0 NOTYPE  GLOBAL DEFAULT   25 _edata\n    23: 00000000000011a8     0 FUNC    GLOBAL HIDDEN    15 _fini\n    24: 0000000000004010     0 NOTYPE  GLOBAL DEFAULT   25 __data_start\n    25: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND strcmp@GLIBC_2.2.5\n    26: 0000000000000000     0 NOTYPE  WEAK   DEFAULT  UND __gmon_start__\n    27: 0000000000004018     0 OBJECT  GLOBAL HIDDEN    25 __dso_handle\n    28: 0000000000002000     4 OBJECT  GLOBAL DEFAULT   16 _IO_stdin_used\n    29: 0000000000004028     0 NOTYPE  GLOBAL DEFAULT   26 _end\n    30: 0000000000001060    34 FUNC    GLOBAL DEFAULT   14 _start\n    31: 0000000000004020     0 NOTYPE  GLOBAL DEFAULT   26 __bss_start\n    32: 0000000000001149    93 FUNC    GLOBAL DEFAULT   14 main\n    33: 0000000000004020     0 OBJECT  GLOBAL HIDDEN    25 __TMC_END__\n    34: 0000000000000000     0 NOTYPE  WEAK   DEFAULT  UND _ITM_registerTMCloneTable\n    35: 0000000000000000     0 FUNC    WEAK   DEFAULT  UND __cxa_finalize@GLIBC_2.2.5\n    36: 0000000000001000     0 FUNC    GLOBAL HIDDEN    11 _init\n",
+      "truncated": false,
+      "command": [
+        "/usr/bin/readelf",
+        "-W",
+        "-h",
+        "-l",
+        "-S",
+        "-s",
+        "-d",
+        "/tmp/ctf-workbench-demo"
+      ]
+    },
+    {
+      "tool": "objdump",
+      "status": "ok",
+      "exit_code": 0,
+      "elapsed_seconds": 0.04,
+      "output": "\n/tmp/ctf-workbench-demo:     file format elf64-x86-64\n\n\nDisassembly of section .init:\n\n0000000000001000 <_init>:\n    1000:\t48 83 ec 08          \tsub    $0x8,%rsp\n    1004:\t48 8b 05 c5 2f 00 00 \tmov    0x2fc5(%rip),%rax        # 3fd0 <__gmon_start__@Base>\n    100b:\t48 85 c0             \ttest   %rax,%rax\n    100e:\t74 02                \tje     1012 <_init+0x12>\n    1010:\tff d0                \tcall   *%rax\n    1012:\t48 83 c4 08          \tadd    $0x8,%rsp\n    1016:\tc3                   \tret\n\nDisassembly of section .plt:\n\n0000000000001020 <puts@plt-0x10>:\n    1020:\tff 35 ca 2f 00 00    \tpush   0x2fca(%rip)        # 3ff0 <_GLOBAL_OFFSET_TABLE_+0x8>\n    1026:\tff 25 cc 2f 00 00    \tjmp    *0x2fcc(%rip)        # 3ff8 <_GLOBAL_OFFSET_TABLE_+0x10>\n    102c:\t0f 1f 40 00          \tnopl   0x0(%rax)\n\n0000000000001030 <puts@plt>:\n    1030:\tff 25 ca 2f 00 00    \tjmp    *0x2fca(%rip)        # 4000 <puts@GLIBC_2.2.5>\n    1036:\t68 00 00 00 00       \tpush   $0x0\n    103b:\te9 e0 ff ff ff       \tjmp    1020 <_init+0x20>\n\n0000000000001040 <strcmp@plt>:\n    1040:\tff 25 c2 2f 00 00    \tjmp    *0x2fc2(%rip)        # 4008 <strcmp@GLIBC_2.2.5>\n    1046:\t68 01 00 00 00       \tpush   $0x1\n    104b:\te9 d0 ff ff ff       \tjmp    1020 <_init+0x20>\n\nDisassembly of section .plt.got:\n\n0000000000001050 <__cxa_finalize@plt>:\n    1050:\tff 25 8a 2f 00 00    \tjmp    *0x2f8a(%rip)        # 3fe0 <__cxa_finalize@GLIBC_2.2.5>\n    1056:\t66 90                \txchg   %ax,%ax\n\nDisassembly of section .text:\n\n0000000000001060 <_start>:\n    1060:\t31 ed                \txor    %ebp,%ebp\n    1062:\t49 89 d1             \tmov    %rdx,%r9\n    1065:\t5e                   \tpop    %rsi\n    1066:\t48 89 e2             \tmov    %rsp,%rdx\n    1069:\t48 83 e4 f0          \tand    $0xfffffffffffffff0,%rsp\n    106d:\t50                   \tpush   %rax\n    106e:\t54                   \tpush   %rsp\n    106f:\t45 31 c0             \txor    %r8d,%r8d\n    1072:\t31 c9                \txor    %ecx,%ecx\n    1074:\t48 8d 3d ce 00 00 00 \tlea    0xce(%rip),%rdi        # 1149 <main>\n    107b:\tff 15 3f 2f 00 00    \tcall   *0x2f3f(%rip)        # 3fc0 <__libc_start_main@GLIBC_2.34>\n    1081:\tf4                   \thlt\n    1082:\t66 2e 0f 1f 84 00 00 \tcs nopw 0x0(%rax,%rax,1)\n    1089:\t00 00 00 \n    108c:\t0f 1f 40 00          \tnopl   0x0(%rax)\n\n0000000000001090 <deregister_tm_clones>:\n    1090:\t48 8d 3d 89 2f 00 00 \tlea    0x2f89(%rip),%rdi        # 4020 <__TMC_END__>\n    1097:\t48 8d 05 82 2f 00 00 \tlea    0x2f82(%rip),%rax        # 4020 <__TMC_END__>\n    109e:\t48 39 f8             \tcmp    %rdi,%rax\n    10a1:\t74 15                \tje     10b8 <deregister_tm_clones+0x28>\n    10a3:\t48 8b 05 1e 2f 00 00 \tmov    0x2f1e(%rip),%rax        # 3fc8 <_ITM_deregisterTMCloneTable@Base>\n    10aa:\t48 85 c0             \ttest   %rax,%rax\n    10ad:\t74 09                \tje     10b8 <deregister_tm_clones+0x28>\n    10af:\tff e0                \tjmp    *%rax\n    10b1:\t0f 1f 80 00 00 00 00 \tnopl   0x0(%rax)\n    10b8:\tc3                   \tret\n    10b9:\t0f 1f 80 00 00 00 00 \tnopl   0x0(%rax)\n\n00000000000010c0 <register_tm_clones>:\n    10c0:\t48 8d 3d 59 2f 00 00 \tlea    0x2f59(%rip),%rdi        # 4020 <__TMC_END__>\n    10c7:\t48 8d 35 52 2f 00 00 \tlea    0x2f52(%rip),%rsi        # 4020 <__TMC_END__>\n    10ce:\t48 29 fe             \tsub    %rdi,%rsi\n    10d1:\t48 89 f0             \tmov    %rsi,%rax\n    10d4:\t48 c1 ee 3f          \tshr    $0x3f,%rsi\n    10d8:\t48 c1 f8 03          \tsar    $0x3,%rax\n    10dc:\t48 01 c6             \tadd    %rax,%rsi\n    10df:\t48 d1 fe             \tsar    $1,%rsi\n    10e2:\t74 14                \tje     10f8 <register_tm_clones+0x38>\n    10e4:\t48 8b 05 ed 2e 00 00 \tmov    0x2eed(%rip),%rax        # 3fd8 <_ITM_registerTMCloneTable@Base>\n    10eb:\t48 85 c0             \ttest   %rax,%rax\n    10ee:\t74 08                \tje     10f8 <register_tm_clones+0x38>\n    10f0:\tff e0                \tjmp    *%rax\n    10f2:\t66 0f 1f 44 00 00    \tnopw   0x0(%rax,%rax,1)\n    10f8:\tc3                   \tret\n    10f9:\t0f 1f 80 00 00 00 00 \tnopl   0x0(%rax)\n\n0000000000001100 <__do_global_dtors_aux>:\n    1100:\tf3 0f 1e fa          \tendbr64\n    1104:\t80 3d 15 2f 00 00 00 \tcmpb   $0x0,0x2f15(%rip)        # 4020 <__TMC_END__>\n    110b:\t75 2b                \tjne    1138 <__do_global_dtors_aux+0x38>\n    110d:\t55                   \tpush   %rbp\n    110e:\t48 83 3d ca 2e 00 00 \tcmpq   $0x0,0x2eca(%rip)        # 3fe0 <__cxa_finalize@GLIBC_2.2.5>\n    1115:\t00 \n    1116:\t48 89 e5             \tmov    %rsp,%rbp\n    1119:\t74 0c                \tje     1127 <__do_global_dtors_aux+0x27>\n    111b:\t48 8b 3d f6 2e 00 00 \tmov    0x2ef6(%rip),%rdi        # 4018 <__dso_handle>\n    1122:\te8 29 ff ff ff       \tcall   1050 <__cxa_finalize@plt>\n    1127:\te8 64 ff ff ff       \tcall   1090 <deregister_tm_clones>\n    112c:\tc6 05 ed 2e 00 00 01 \tmovb   $0x1,0x2eed(%rip)        # 4020 <__TMC_END__>\n    1133:\t5d                   \tpop    %rbp\n    1134:\tc3                   \tret\n    1135:\t0f 1f 00             \tnopl   (%rax)\n    1138:\tc3                   \tret\n    1139:\t0f 1f 80 00 00 00 00 \tnopl   0x0(%rax)\n\n0000000000001140 <frame_dummy>:\n    1140:\tf3 0f 1e fa          \tendbr64\n    1144:\te9 77 ff ff ff       \tjmp    10c0 <register_tm_clones>\n\n0000000000001149 <main>:\n    1149:\t55                   \tpush   %rbp\n    114a:\t48 89 e5             \tmov    %rsp,%rbp\n    114d:\t48 83 ec 10          \tsub    $0x10,%rsp\n    1151:\t89 7d fc             \tmov    %edi,-0x4(%rbp)\n    1154:\t48 89 75 f0          \tmov    %rsi,-0x10(%rbp)\n    1158:\t83 7d fc 02          \tcmpl   $0x2,-0x4(%rbp)\n    115c:\t75 32                \tjne    1190 <main+0x47>\n    115e:\t48 8b 45 f0          \tmov    -0x10(%rbp),%rax\n    1162:\t48 83 c0 08          \tadd    $0x8,%rax\n    1166:\t48 8b 00             \tmov    (%rax),%rax\n    1169:\t48 8d 15 94 0e 00 00 \tlea    0xe94(%rip),%rdx        # 2004 <_IO_stdin_used+0x4>\n    1170:\t48 89 d6             \tmov    %rdx,%rsi\n    1173:\t48 89 c7             \tmov    %rax,%rdi\n    1176:\te8 c5 fe ff ff       \tcall   1040 <strcmp@plt>\n    117b:\t85 c0                \ttest   %eax,%eax\n    117d:\t75 11                \tjne    1190 <main+0x47>\n    117f:\t48 8d 05 8a 0e 00 00 \tlea    0xe8a(%rip),%rax        # 2010 <_IO_stdin_used+0x10>\n    1186:\t48 89 c7             \tmov    %rax,%rdi\n    1189:\te8 a2 fe ff ff       \tcall   1030 <puts@plt>\n    118e:\teb 0f                \tjmp    119f <main+0x56>\n    1190:\t48 8d 05 96 0e 00 00 \tlea    0xe96(%rip),%rax        # 202d <_IO_stdin_used+0x2d>\n    1197:\t48 89 c7             \tmov    %rax,%rdi\n    119a:\te8 91 fe ff ff       \tcall   1030 <puts@plt>\n    119f:\tb8 00 00 00 00       \tmov    $0x0,%eax\n    11a4:\tc9                   \tleave\n    11a5:\tc3                   \tret\n\nDisassembly of section .fini:\n\n00000000000011a8 <_fini>:\n    11a8:\t48 83 ec 08          \tsub    $0x8,%rsp\n    11ac:\t48 83 c4 08          \tadd    $0x8,%rsp\n    11b0:\tc3                   \tret\n",
+      "truncated": false,
+      "command": [
+        "/usr/bin/objdump",
+        "-d",
+        "/tmp/ctf-workbench-demo"
+      ]
+    },
+    {
+      "tool": "nm",
+      "status": "ok",
+      "exit_code": 0,
+      "elapsed_seconds": 0.04,
+      "output": "0000000000000000 a \n0000000000000000 a Scrt1.o\n0000000000003de0 d _DYNAMIC\n0000000000003fe8 d _GLOBAL_OFFSET_TABLE_\n0000000000002000 R _IO_stdin_used\n                 w _ITM_deregisterTMCloneTable\n                 w _ITM_registerTMCloneTable\n0000000000002110 r __FRAME_END__\n0000000000002038 r __GNU_EH_FRAME_HDR\n0000000000004020 D __TMC_END__\n0000000000002114 r __abi_tag\n0000000000004020 B __bss_start\n                 w __cxa_finalize@GLIBC_2.2.5\n0000000000004010 D __data_start\n0000000000001100 t __do_global_dtors_aux\n0000000000003dd8 d __do_global_dtors_aux_fini_array_entry\n0000000000004018 D __dso_handle\n0000000000003dd0 d __frame_dummy_init_array_entry\n                 w __gmon_start__\n                 U __libc_start_main@GLIBC_2.34\n0000000000004020 D _edata\n0000000000004028 B _end\n00000000000011a8 T _fini\n0000000000001000 T _init\n0000000000001060 T _start\n0000000000004020 b completed.0\n0000000000000000 a crtstuff.c\n0000000000000000 a crtstuff.c\n0000000000004010 W data_start\n0000000000001090 t deregister_tm_clones\n0000000000001140 t frame_dummy\n0000000000001149 T main\n                 U puts@GLIBC_2.2.5\n00000000000010c0 t register_tm_clones\n0000000000000000 a reverse_demo.c\n                 U strcmp@GLIBC_2.2.5\n",
+      "truncated": false,
+      "command": [
+        "/usr/bin/nm",
+        "-a",
+        "/tmp/ctf-workbench-demo"
+      ]
+    },
+    {
+      "tool": "rabin2",
+      "status": "missing",
+      "url": "https://github.com/radareorg/radare2"
+    },
+    {
+      "tool": "radare2",
+      "status": "missing",
+      "url": "https://github.com/radareorg/radare2"
+    },
+    {
+      "tool": "ropgadget",
+      "status": "missing",
+      "url": "https://github.com/JonathanSalwan/ROPgadget"
+    }
+  ],
+  "coverage": {
+    "bytes_scanned": 16008,
+    "ascii_string_limit": 2000,
+    "wide_string_limit": 500,
+    "decode_source_limit": 16,
+    "archive_members_scanned": false,
+    "external_checks_requested": [
+      "file",
+      "readelf",
+      "objdump",
+      "nm",
+      "rabin2",
+      "radare2",
+      "ropgadget"
+    ],
+    "external_checks_ok": [
+      "file",
+      "readelf",
+      "objdump",
+      "nm"
+    ]
+  },
+  "limitations": "Static triage does not prove exploitability or absence of weaknesses. Brace-pattern matches are unverified flag candidates. Samples are never executed by this workbench."
+}

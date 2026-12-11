@@ -1,0 +1,118 @@
+import base64
+import hashlib
+import http.client
+import json
+from pathlib import Path
+import struct
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+from http.server import ThreadingHTTPServer
+from ctf_workbench.crypto import auto_crypto, rsa_triage, vigenere, xor_bytes, hash_lookup, root, wiener, probable_prime
+from ctf_workbench.analysis import inspect_file, elf_headers
+from ctf_workbench.tools import run_tool
+from ctf_workbench.server import make_handler
+
+class CryptoTests(unittest.TestCase):
+    def assertFlag(self,text,expected,depth=3):
+        r=auto_crypto(text,depth);self.assertIn(expected,[x['flag'] for x in r['flag_candidates']]);return r
+    def test_raw(self):self.assertFlag('flag{plain}','flag{plain}')
+    def test_nested_base64(self):
+        r=self.assertFlag(base64.b64encode(base64.b64encode(b'flag{layered}')).decode(),'flag{layered}')
+        self.assertEqual(next(x for x in r['flag_candidates'] if x['flag']=='flag{layered}')['path'],['base64','base64'])
+    def test_hex(self):self.assertFlag(b'CTF{hex_test}'.hex(),'CTF{hex_test}')
+    def test_base32(self):self.assertFlag(base64.b32encode(b'flag{base32}').decode(),'flag{base32}')
+    def test_binary(self):self.assertFlag(''.join(f'{x:08b}' for x in b'flag{binary}'),'flag{binary}')
+    def test_url(self):self.assertFlag('flag%7Burl%7D','flag{url}')
+    def test_caesar(self):self.assertFlag('synt{ebg13}','flag{rot13}')
+    def test_xor_search(self):self.assertFlag(bytes(c^42 for c in b'flag{xor_found}').hex(),'flag{xor_found}')
+    def test_morse(self):self.assertIn('HELLO WORLD',[x['text'] for x in auto_crypto('.... . .-.. .-.. --- / .-- --- .-. .-.. -..')['candidates']])
+    def test_vigenere(self):self.assertEqual(vigenere('LXFOPV EF RNHR','LEMON'),'ATTACK AT DAWN')
+    def test_xor_reversible(self):
+        d=b'hello\x00\xff';key=b'abc';self.assertEqual(xor_bytes(xor_bytes(d,key),key),d)
+    def test_empty_xor(self):
+        with self.assertRaises(ValueError):xor_bytes(b'a',b'')
+    def test_size_limit(self):
+        with self.assertRaises(ValueError):auto_crypto('x'*32769)
+    def test_hash_wordlist(self):self.assertEqual(hash_lookup(hashlib.sha256(b'ctf-password').hexdigest(),['wrong','ctf-password\n'])['found'],'ctf-password')
+    def test_hash_miss(self):self.assertIsNone(hash_lookup('0'*64,['a'])['found'])
+    def test_hash_ambiguity(self):self.assertTrue(auto_crypto('a'*64)['hints'])
+    def test_root(self):
+        for k in (2,3,5):
+            self.assertEqual(root(12345**k,k),12345);self.assertEqual(root(12345**k-1,k),12344)
+    def test_rsa_known(self):
+        r=rsa_triage({'n':3233,'e':17,'c':2790});self.assertEqual(r['plaintext_candidates'][-1]['text'],'A');self.assertEqual(int(r['d']),2753)
+    def test_rsa_low_exponent(self):self.assertEqual(rsa_triage({'n':1000000007*1000000009,'e':3,'c':65**3})['plaintext_candidates'][0]['text'],'A')
+    def test_rsa_shared_prime(self):
+        p,q=1000000007,1000000009;r=rsa_triage({'n':p*q,'other_n':p*1000000033,'e':65537});self.assertIn('Shared prime factor with second modulus',r['findings'])
+    def test_rsa_fermat(self):self.assertIn('Close factors recovered by Fermat',rsa_triage({'n':10007*10009,'e':65537})['findings'])
+    def test_wiener(self):
+        p,q=1009,1013;n=p*q;d=5;e=pow(d,-1,(p-1)*(q-1));self.assertEqual(set(wiener(n,e)),{p,q})
+    def test_square_modulus(self):
+        p=101;n=p*p;e=3;r=rsa_triage({'n':n,'e':e,'c':pow(65,e,n)});self.assertEqual(r['plaintext_candidates'][-1]['text'],'A')
+    def test_invalid_factor(self):
+        with self.assertRaises(ValueError):rsa_triage({'n':3233,'e':17,'p':7})
+    def test_composite_factor(self):self.assertNotIn('d',rsa_triage({'n':105,'e':11,'p':15,'c':2}))
+    def test_probable_prime(self):self.assertTrue(probable_prime(1000000007));self.assertFalse(probable_prime(561))
+
+class FileTests(unittest.TestCase):
+    def test_file_flags(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'sample';p.write_bytes(b'flag{raw}\n'+base64.b64encode(b'flag{encoded}')+b'\x00'+'flag{wide}'.encode('utf-16le'))
+            found=[x['flag'] for x in inspect_file(p)['flag_candidates']]
+            for flag in ('flag{raw}','flag{encoded}','flag{wide}'):self.assertIn(flag,found)
+    def test_elf_hardening(self):
+        ident=b'\x7fELF'+bytes([2,1,1])+b'\0'*9
+        header=struct.pack('<HHIQQQIHHHHHH',3,62,1,0x1000,64,0,0,64,56,2,64,0,0)
+        ph=struct.pack('<IIQQQQQQ',0x6474e551,6,0,0,0,0,0,16)+struct.pack('<IIQQQQQQ',0x6474e552,4,0,0,0,0,0,16)
+        r=elf_headers(ident+header+ph);self.assertEqual(r['bits'],64);self.assertIn('non-executable',r['NX_stack']);self.assertIn('present',r['RELRO'])
+    def test_zip_list(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'x.zip'
+            with zipfile.ZipFile(p,'w') as z:z.writestr('note.txt','hello')
+            self.assertEqual(inspect_file(p)['archive']['entry_count'],1)
+    def test_missing_tool(self):
+        with tempfile.NamedTemporaryFile() as f,patch('ctf_workbench.tools.shutil.which',return_value=None):self.assertEqual(run_tool('file',f.name)['status'],'missing')
+    def test_tool_allowlist(self):
+        with tempfile.NamedTemporaryFile() as f:
+            with self.assertRaises(ValueError):run_tool('sh',f.name)
+    def test_real_tool(self):
+        import shutil
+        if not shutil.which('file'):self.skipTest('file not installed')
+        with tempfile.NamedTemporaryFile() as f:
+            f.write(b'CTF sample\n');f.flush();r=run_tool('file',f.name);self.assertEqual(r['status'],'ok');self.assertIn('text',r['output'])
+    def test_tool_timeout(self):
+        import os
+        if os.name!='posix':self.skipTest('POSIX helper')
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'fake';p.write_text('#!/usr/bin/env python3\nimport time\ntime.sleep(5)\n');p.chmod(0o700)
+            with patch('ctf_workbench.tools.shutil.which',return_value=str(p)):self.assertEqual(run_tool('file',p,timeout=1)['status'],'timeout')
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.http=ThreadingHTTPServer(('127.0.0.1',0),make_handler('test-token',0));cls.port=cls.http.server_port;cls.http.RequestHandlerClass=make_handler('test-token',cls.port)
+        cls.thread=threading.Thread(target=cls.http.serve_forever,daemon=True);cls.thread.start()
+    @classmethod
+    def tearDownClass(cls):cls.http.shutdown();cls.http.server_close();cls.thread.join()
+    def request(self,path,data=None,auth=True):
+        conn=http.client.HTTPConnection('127.0.0.1',self.port);headers={'Content-Type':'application/json'}
+        if auth:headers['Authorization']='Bearer test-token'
+        conn.request('GET' if data is None else 'POST',path,None if data is None else json.dumps(data),headers)
+        r=conn.getresponse();status=r.status;body=r.read();conn.close();return status,body
+    def test_page(self):
+        status,body=self.request('/');self.assertEqual(status,200);self.assertIn(b'CTF Workbench',body)
+    def test_unauthorized(self):self.assertEqual(self.request('/api/doctor',auth=False)[0],403)
+    def test_crypto_api(self):
+        status,body=self.request('/api/crypto',{'text':base64.b64encode(b'flag{api}').decode()});self.assertEqual(status,200);self.assertIn(b'flag{api}',body)
+    def test_file_api(self):
+        status,body=self.request('/api/analyze',{'data':base64.b64encode(b'flag{upload}').decode(),'name':'../../sample.txt'});self.assertEqual(status,200);self.assertIn(b'flag{upload}',body)
+    def test_invalid_base64(self):self.assertEqual(self.request('/api/analyze',{'data':'%%%','name':'x'})[0],400)
+    def test_reject_unknown_tool(self):self.assertEqual(self.request('/api/analyze',{'data':'YQ==','tools':['sh']})[0],400)
+    def test_rsa_bad_input(self):self.assertEqual(self.request('/api/rsa',{'n':'bad'})[0],400)
+    def test_doctor(self):
+        status,body=self.request('/api/doctor');self.assertEqual(status,200);self.assertIn('tools',json.loads(body))
+
+if __name__=='__main__':unittest.main()
