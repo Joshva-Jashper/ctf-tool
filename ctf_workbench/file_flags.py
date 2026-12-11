@@ -91,6 +91,8 @@ class FileFlagSearch:
         self.states_scanned = 0
 
     def collect(self, data, path, guessed=False, source='raw file'):
+        if path and path[0].startswith('tool '):
+            source, path = path[0], path[1:]
         if b'{' not in data or b'}' not in data:
             return
         if guessed or self.prefix:

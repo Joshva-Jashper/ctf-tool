@@ -13,6 +13,7 @@ from .crypto import auto_crypto, rsa_triage, xor_bytes, vigenere
 from .tools import WORKLOADS, doctor
 
 MAX_REQUEST=23*1024*1024
+TOKEN_MESSAGE = 'Open the latest full URL printed by the server, including #token=….'
 
 def make_handler(token,port):
     gate=threading.BoundedSemaphore(2)
@@ -32,18 +33,21 @@ def make_handler(token,port):
             return self.headers.get('Host') in (f'127.0.0.1:{port}',f'localhost:{port}')
         def authorized(self):
             auth=self.headers.get('Authorization','')
-            return secrets.compare_digest(auth,'Bearer '+token)
+            return secrets.compare_digest(auth.encode(), ('Bearer ' + token).encode())
         def do_GET(self):
             if not self.valid_host():return self.respond(403,{'error':'Invalid host'})
             if self.path=='/':return self.respond(200,(Path(__file__).parent/'web'/'index.html').read_bytes(),'text/html; charset=utf-8')
             if self.path=='/api/doctor':
-                if not self.authorized():return self.respond(403,{'error':'Open the complete startup URL including its token fragment'})
+                if not self.authorized():return self.respond(403,{'error': TOKEN_MESSAGE, 'code': 'session_token'})
                 inventory = doctor()
                 inventory['workloads'] = WORKLOADS
                 return self.respond(200,inventory)
             self.respond(404,{'error':'Not found'})
         def do_POST(self):
-            if not self.valid_host() or not self.authorized():return self.respond(403,{'error':'Unauthorized'})
+            if not self.valid_host():
+                return self.respond(403, {'error': 'Invalid host'})
+            if not self.authorized():
+                return self.respond(403, {'error': TOKEN_MESSAGE, 'code': 'session_token'})
             origin=self.headers.get('Origin')
             if origin and origin not in (f'http://127.0.0.1:{port}',f'http://localhost:{port}'):
                 return self.respond(403,{'error':'Invalid origin'})

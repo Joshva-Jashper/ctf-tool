@@ -13,7 +13,7 @@ python3 -m ctf_workbench serve
 
 Open the **complete URL printed by the server**, including `#token=...`. The dashboard runs on your own computer at `127.0.0.1:8765`. Keep the terminal running; Ctrl+C stops it. Choose another port with `serve --port 8888`.
 
-No API key, account, package installation, or internet connection is required for built-in checks. External tools must be installed separately. External tools are enabled per scan from the upload form.
+No API key, account, package installation, or internet connection is required for built-in checks. External tools must be installed separately. Installed tools relevant to the file run by default. Clear the checkbox in **Optional external tools** for a Python-only scan. If a server restart expires the browser session, paste the new startup URL into the dashboard’s reconnect form.
 
 ## What works
 
@@ -45,6 +45,8 @@ These are **real subprocess adapters**. They run if their executable is installe
 | `exiftool` | https://exiftool.org/ | Metadata |
 | `zsteg` | https://github.com/zed-0xff/zsteg | PNG/BMP steganography checks |
 | `ropgadget` | https://github.com/JonathanSalwan/ROPgadget | ROP gadget listing |
+| `pdfinfo`, `pdftotext` | https://poppler.freedesktop.org/ | PDF metadata and searchable text |
+| `strings` | https://sourceware.org/binutils/ | Printable binary strings and their file offsets |
 | `openssl` | https://docs.openssl.org/3.0/man1/openssl-pkey/ | PEM public-key metadata |
 | `tshark` | https://www.wireshark.org/ | Capture summaries with name resolution disabled |
 | `rsactftool` | https://github.com/RsaCtfTool/RsaCtfTool | Wiener attack on an uploaded RSA public-key file |
@@ -66,10 +68,10 @@ Review and run `./install-tools.sh` to install basic `file`, binutils and ExifTo
 ```bash
 # Ubuntu / Debian
 sudo apt-get update
-sudo apt-get install file binutils libimage-exiftool-perl
+sudo apt-get install file binutils libimage-exiftool-perl poppler-utils openssl
 
 # Fedora
-sudo dnf install file binutils perl-Image-ExifTool
+sudo dnf install file binutils perl-Image-ExifTool poppler-utils openssl
 ```
 
 For Python companion libraries and ROPgadget, use a virtual environment:
@@ -131,13 +133,12 @@ CLI RSA integers accept decimal or `0x` hexadecimal. `--p` or `--q` supplies a k
 
 Drop one file into the dashboard and click **Analyze file**. **All checks** is the default.
 **Try sample ZIP** runs a built-in example with a nested flag. Each section keeps the same file
-and flag search, focuses its evidence panel, and chooses relevant installed adapters when you
-enable **Optional external tools**. The built-in workflow runs with Python alone.
+and flag search, focuses its evidence panel, and chooses relevant installed adapters automatically when **Optional external tools** is checked. Tool output is also searched for layered flags. The built-in workflow runs with Python alone.
 
 | Section | Built-in evidence | Optional tools |
 | --- | --- | --- |
-| Forensics | File signatures, hashes, ZIP/TAR/gzip layers, PNG text and common pixel bit streams | file, ExifTool, Binwalk, zsteg, tshark |
-| Reverse engineering | ELF/PE headers and readable strings | file, readelf, objdump, nm |
+| Forensics | File signatures, hashes, ZIP/TAR/gzip layers, PNG text and common pixel bit streams | file, ExifTool, Poppler, Binwalk, zsteg, tshark |
+| Reverse engineering | ELF/PE headers and readable strings | file, readelf, objdump, nm, strings, rabin2 |
 | Crypto & decoding | Layered encodings and common text transformations | OpenSSL for PEM public-key metadata |
 
 The text-only and manual cryptography commands remain available in the CLI. To run a file workload from the terminal:

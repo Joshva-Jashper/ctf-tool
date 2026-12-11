@@ -5,8 +5,10 @@ import math
 from pathlib import Path
 import re
 import struct
+import shutil
+from time import monotonic
 from .file_flags import FileFlagSearch, WIDE_STRINGS
-from .tools import WORKLOADS, recommended_tools, run_tool, workload_tools
+from .tools import TOOLS, WORKLOADS, matching_workload_tools, recommended_tools, run_tool
 
 MAX_FILE=16*1024*1024
 STRING_PREVIEW = 512
@@ -89,18 +91,39 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
     if file_entropy > 7.5:findings.append({'kind':'hint','message':'High entropy can indicate encryption, compression, or random data; it does not prove encryption.'})
     symbols=sorted(set(re.findall(rb'\b(?:gets|strcpy|strcat|sprintf|system|execve|mprotect|ptrace|strcmp|memcmp|__stack_chk_fail)\b',data)))
     if symbols:findings.append({'kind':'review','message':'Interesting names found; presence does not prove vulnerability or actual use.','names':[x.decode() for x in symbols]})
-    results=[]
+    results = []
+    missing = []
     if external == 'auto':
-        selected = recommended_tools(data) if workload is None else workload_tools(data, workload)
+        if workload is None:
+            selected = recommended_tools(data)
+        else:
+            matched = matching_workload_tools(data, workload)
+            missing = [name for name in matched if not shutil.which(TOOLS[name][0])]
+            selected = [name for name in matched if name not in missing]
     else:
         selected = external
         if workload is not None and any(name not in WORKLOADS[workload] for name in selected):
             raise ValueError('Tool does not belong to this workload')
+    deadline = monotonic() + 45
     for name in selected:
-        try:result=run_tool(name,path)
-        except (OSError,ValueError) as exc:result={'tool':name,'status':'error','error':str(exc)}
+        try:
+            remaining = deadline - monotonic()
+            if workload is None:
+                result = run_tool(name, path)
+            elif remaining < 1:
+                result = {'tool': name, 'status': 'skipped', 'error': 'External tool time budget reached'}
+            else:
+                result = run_tool(name, path, timeout=min(12, remaining))
+        except (OSError, ValueError) as exc:
+            result = {'tool': name, 'status': 'error', 'error': str(exc)}
         results.append(result)
-        search.collect(result.get('output', '').encode(), (), source=f'tool {name}')
+        output = result.get('output', '').encode()
+        source = f'tool {name}'
+        search.collect(output, (), source=source)
+        if decode and output and result.get('status') == 'ok':
+            search.enqueue(output, (source,), 0)
+    if search.pending:
+        search.run(decode)
     hits, search_coverage = search.report(decode)
     decoded = [
         {'source': hit['source'], 'flags': [{'flag': hit['flag'], 'path': hit['path']}]}
@@ -140,6 +163,7 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
             'wide_string_limit': 500, 'string_preview_limit': STRING_PREVIEW,
             **search_coverage,
             'external_checks_requested': list(selected),
+            'external_checks_missing': missing,
             'external_checks_ok': [result['tool'] for result in results if result['status'] == 'ok'],
         },
         'limitations': 'Heuristic static triage reports unverified flag candidates. See coverage for search limits.',

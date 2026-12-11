@@ -170,6 +170,15 @@ class FileTests(unittest.TestCase):
         self.assertEqual(report['coverage']['tar_members_scanned'], 1)
         self.assertEqual(report['coverage']['tar_members_skipped'], 1)
 
+    def test_decodes_flags_from_file_tool_output(self):
+        clue = base64.b64encode(b'flag{from_pdf_text}').decode()
+        result = {'tool': 'pdftotext', 'status': 'ok', 'output': 'Clue: ' + clue}
+        with patch('ctf_workbench.analysis.run_tool', return_value=result):
+            report = self.analyze_bytes(b'%PDF-1.4', external=('pdftotext',), workload='forensics')
+        hit = next(item for item in report['flag_candidates'] if item['flag'] == 'flag{from_pdf_text}')
+        self.assertEqual(hit['source'], 'tool pdftotext')
+        self.assertEqual(hit['path'][-1], 'base64')
+
     def test_reverse_workload_reads_pe_header(self):
         dos = bytearray(64)
         dos[:2] = b'MZ'
@@ -236,6 +245,12 @@ class ServerTests(unittest.TestCase):
     def test_page(self):
         status,body=self.request('/');self.assertEqual(status,200);self.assertIn(b'CTF Workbench',body)
     def test_unauthorized(self):self.assertEqual(self.request('/api/doctor',auth=False)[0],403)
+    def test_stale_token_has_recovery_message(self):
+        status, body = self.request('/api/analyze', {'data': 'YQ=='}, auth=False)
+        self.assertEqual(status, 403)
+        self.assertEqual(json.loads(body)['code'], 'session_token')
+        self.assertIn(b'#token=', body)
+
     def test_crypto_api(self):
         status,body=self.request('/api/crypto',{'text':base64.b64encode(b'flag{api}').decode()});self.assertEqual(status,200);self.assertIn(b'flag{api}',body)
     def test_file_api(self):
@@ -263,6 +278,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(report['workload'], 'forensics')
         self.assertEqual(report['flag_candidates'][0]['flag'], 'flag{workload}')
         self.assertEqual(report['external_tools'], [])
+        self.assertIn('file', report['coverage']['external_checks_missing'])
         status, _ = self.request('/api/analyze', {'data': blob, 'workload': 'crypto', 'tools': ['nm']})
         self.assertEqual(status, 400)
 

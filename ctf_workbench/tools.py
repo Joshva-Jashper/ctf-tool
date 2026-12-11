@@ -13,6 +13,9 @@ TOOLS = {
  'file': ('file',['-b'],'https://www.darwinsys.com/file/','Identify file type'),
  'readelf': ('readelf',['-W','-h','-l','-S','-s','-d'],'https://sourceware.org/binutils/','ELF headers, sections, symbols, imports'),
  'objdump': ('objdump',['-d'],'https://sourceware.org/binutils/','Disassembly'),
+ 'strings': ('strings', ['-a', '-t', 'd'], 'https://sourceware.org/binutils/', 'Printable strings with byte offsets'),
+ 'pdfinfo': ('pdfinfo', [], 'https://poppler.freedesktop.org/', 'PDF metadata and page information'),
+ 'pdftotext': ('pdftotext', ['-enc', 'UTF-8'], 'https://poppler.freedesktop.org/', 'Extract searchable PDF text'),
  'nm': ('nm',['-a'],'https://sourceware.org/binutils/','Symbols'),
  'exiftool': ('exiftool',[],'https://exiftool.org/','Metadata'),
  'binwalk': ('binwalk',[],'https://github.com/ReFirmLabs/binwalk','Embedded file signatures; no extraction'),
@@ -65,6 +68,8 @@ def run_tool(name,path,timeout=25):
             binary,args,url,purpose=TOOLS[name];executable=shutil.which(binary)
             if not executable:return {'tool':name,'status':'missing','url':url}
             argv=[executable,*args,str(path)]
+            if name == 'pdftotext':
+                argv.append('-')  # Send extracted text to captured stdout.
         else:raise ValueError('Unknown tool name')
         started=time.monotonic();status='ok';returncode=None
         # A file, not an in-memory PIPE, prevents unbounded output accumulation.
@@ -97,18 +102,22 @@ def recommended_tools(data):
 
 
 WORKLOADS = {
-    'all': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark', 'readelf', 'objdump', 'nm', 'openssl'),
-    'forensics': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark'),
-    'reverse': ('file', 'readelf', 'objdump', 'nm'),
+    'forensics': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark', 'pdfinfo', 'pdftotext'),
+    'reverse': ('file', 'readelf', 'objdump', 'nm', 'strings', 'rabin2'),
     'crypto': ('openssl',),
 }
+WORKLOADS = {'all': tuple(dict.fromkeys(name for tools in WORKLOADS.values() for name in tools)), **WORKLOADS}
 
 
-def workload_tools(data, workload):
-    available = WORKLOADS[workload]
+def matching_workload_tools(data, workload):
     matching = recommended_tools(data)
+    if data.startswith((b'\x7fELF', b'MZ', b'\x00asm')):
+        matching.append('strings')
     if data.startswith(b'MZ'):
-        matching += ['objdump', 'nm']
-    if data.lstrip()[:100].startswith((b'-----BEGIN PUBLIC KEY-----', b'-----BEGIN RSA PUBLIC KEY-----')):
+        matching.extend(('objdump', 'nm'))
+    if b'%PDF-' in data[:1024]:
+        matching.extend(('pdfinfo', 'pdftotext'))
+    if data[:100].lstrip().startswith((b'-----BEGIN PUBLIC KEY-----', b'-----BEGIN RSA PUBLIC KEY-----')):
         matching.append('openssl')
-    return [name for name in matching if name in available and shutil.which(TOOLS[name][0])]
+    allowed = WORKLOADS[workload]
+    return [name for name in dict.fromkeys(matching) if name in allowed]
