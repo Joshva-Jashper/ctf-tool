@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import time
 
+from .formats import identify_format
+
 # Each adapter accepts only an input file; arguments are maintained here, not in the UI.
 TOOLS = {
  'file': ('file',['-b'],'https://www.darwinsys.com/file/','Identify file type'),
@@ -115,8 +117,11 @@ def matching_workload_tools(data, workload):
         matching.append('strings')
     if data.startswith(b'MZ'):
         matching.extend(('objdump', 'nm'))
-    if b'%PDF-' in data[:1024]:
+    kind = identify_format(data)['type']
+    if kind == 'PDF':
         matching.extend(('pdfinfo', 'pdftotext'))
+    if kind in ('PCAP', 'PCAPNG'):
+        matching.append('tshark')
     if data[:100].lstrip().startswith((b'-----BEGIN PUBLIC KEY-----', b'-----BEGIN RSA PUBLIC KEY-----')):
         matching.append('openssl')
     allowed = WORKLOADS[workload]

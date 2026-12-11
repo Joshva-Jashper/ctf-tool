@@ -6,15 +6,16 @@ from pathlib import Path
 import re
 import struct
 import shutil
+from tempfile import TemporaryDirectory
 from time import monotonic
-from .file_flags import BZIP2_MAGIC, XZ_MAGIC, FileFlagSearch, WIDE_STRINGS
-from .tools import TOOLS, WORKLOADS, matching_workload_tools, recommended_tools, run_tool
+from .file_flags import FileFlagSearch, WIDE_STRINGS
+from .formats import SIGNATURES, identify_format
+from .tools import TOOLS, WORKLOADS, matching_workload_tools, run_tool
 
 MAX_FILE=16*1024*1024
 STRING_PREVIEW = 512
 PLACEHOLDER_BODIES = {'censored', 'redacted', 'placeholder', 'flag_here', 'your_flag_here'}
 ASCII_STRING = re.compile(rb'[\x20-\x7e]{4,}')
-SIGNATURES=[(b'\x7fELF','ELF'),(b'MZ','PE/DOS'),(b'PK\x03\x04','ZIP'),(b'\x89PNG\r\n\x1a\n','PNG'),(b'\xff\xd8\xff','JPEG'),(b'%PDF-','PDF'),(b'\x1f\x8b','gzip'),(b'7z\xbc\xaf\x27\x1c','7zip'),(b'SQLite format 3','SQLite'),(b'\x00asm','WebAssembly')]
 
 def entropy(data):
     if not data:return 0
@@ -70,16 +71,11 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
     if not path.is_file():raise ValueError('Input must be a regular file')
     with path.open('rb') as f:data=f.read(MAX_FILE+1)
     if len(data)>MAX_FILE:raise ValueError('Maximum file size is 16 MiB')
-    kind=next((name for sig,name in SIGNATURES if data.startswith(sig)),'unknown / text / raw data')
-    if data.startswith(XZ_MAGIC):
-        kind = 'XZ'
-    elif data.startswith(BZIP2_MAGIC) and b'1' <= data[3:4] <= b'9':
-        kind = 'bzip2'
-    if data[257:262] == b'ustar':
-        kind = 'TAR'
+    format_info = identify_format(data, path.name)
     pe = pe_headers(data)
     if pe:
-        kind = 'PE'
+        format_info = {'type': 'PE', 'basis': 'validated PE header'}
+    kind = format_info['type']
     ascii_strings = string_previews(data, ASCII_STRING, 'ascii', 2000)
     wide = string_previews(data, WIDE_STRINGS[0][1], 'utf-16le', 500)
     search = FileFlagSearch(data, flag_prefix)
@@ -99,34 +95,45 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
     results = []
     missing = []
     if external == 'auto':
-        if workload is None:
-            selected = recommended_tools(data)
-        else:
-            matched = matching_workload_tools(data, workload)
-            missing = [name for name in matched if not shutil.which(TOOLS[name][0])]
-            selected = [name for name in matched if name not in missing]
+        matched = matching_workload_tools(data, workload or 'all')
+        missing = [name for name in matched if not shutil.which(TOOLS[name][0])]
+        selected = [name for name in matched if name not in missing]
     else:
         selected = external
         if workload is not None and any(name not in WORKLOADS[workload] for name in selected):
             raise ValueError('Tool does not belong to this workload')
     deadline = monotonic() + 45
-    for name in selected:
+    def scan_tool(name, target, member_path=(), depth=0):
         try:
             remaining = deadline - monotonic()
-            if workload is None:
-                result = run_tool(name, path)
+            if workload is None and external != 'auto':
+                result = run_tool(name, target)
             elif remaining < 1:
                 result = {'tool': name, 'status': 'skipped', 'error': 'External tool time budget reached'}
             else:
-                result = run_tool(name, path, timeout=min(12, remaining))
+                result = run_tool(name, target, timeout=min(12, remaining))
         except (OSError, ValueError) as exc:
             result = {'tool': name, 'status': 'error', 'error': str(exc)}
+        if member_path:
+            result['member_path'] = list(member_path)
         results.append(result)
         output = result.get('output', '').encode()
         source = f'tool {name}'
-        search.collect(output, (), source=source)
+        search.collect(output, member_path, source=source)
         if decode and output and result.get('status') == 'ok':
-            search.enqueue(output, (source,), 0)
+            search.enqueue(output, (source, *member_path), depth)
+
+    for name in selected:
+        scan_tool(name, path)
+    if external == 'auto' and workload in (None, 'all', 'forensics') and search.pdf_members:
+        if shutil.which(TOOLS['pdftotext'][0]):
+            with TemporaryDirectory(prefix='ctf-pdf-') as directory:
+                member_file = Path(directory) / 'member.pdf'
+                for member_path, content, depth in search.pdf_members:
+                    member_file.write_bytes(content)
+                    scan_tool('pdftotext', member_file, member_path, depth)
+        elif 'pdftotext' not in missing:
+            missing.append('pdftotext')
     if search.pending:
         search.run(decode)
     hits, search_coverage = search.report(decode)
@@ -165,7 +172,7 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
     }
     return {
         'workload': workload or 'all', 'workloads': sections,
-        'file': str(path), 'size': len(data), 'type': kind,
+        'file': str(path), 'size': len(data), 'type': kind, 'format': format_info,
         'sha256': sections['forensics']['sha256'], 'entropy': file_entropy,
         'flag_candidates': candidates, 'placeholder_candidates': placeholders, 'elf': elf, 'pe': pe, 'findings': findings,
         'embedded_signatures': embedded, 'ascii_strings': ascii_strings,
@@ -175,7 +182,7 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
             'bytes_scanned': len(data), 'ascii_string_limit': 2000,
             'wide_string_limit': 500, 'string_preview_limit': STRING_PREVIEW,
             **search_coverage,
-            'external_checks_requested': list(selected),
+            'external_checks_requested': list(dict.fromkeys(result['tool'] for result in results)),
             'external_checks_missing': missing,
             'external_checks_ok': [result['tool'] for result in results if result['status'] == 'ok'],
         },

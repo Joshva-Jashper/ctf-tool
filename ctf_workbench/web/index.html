@@ -214,6 +214,8 @@ function showEvidence(data) {
   if (showAll || data.workload === 'forensics') {
     const value = data.workloads.forensics;
     const card = section('forensics', [
+      ['Detected format', value.file_type],
+      ['Detection basis', data.format.basis],
       ['SHA-256', value.sha256],
       ['Members and streams', value.containers_scanned],
       ['PNG text chunks', value.png_text_chunks],
@@ -263,15 +265,21 @@ function showResult(data) {
     add(node, 'small', ' · ' + [hit.source, ...hit.path, 'byte ' + hit.offset].join(' → '));
   }
   $('coverage').replaceChildren();
-  const members = data.coverage.zip_members || [];
-  if (members.length) {
+  for (const [label, members, count] of [
+    ['ZIP', data.coverage.zip_members, data.coverage.zip_members_scanned],
+    ['TAR', data.coverage.tar_members, data.coverage.tar_members_scanned],
+  ]) {
+    if (!members?.length) continue;
     const details = add($('coverage'), 'details');
     details.open = true;
-    add(details, 'summary', 'ZIP members · ' + data.coverage.zip_members_scanned + ' scanned');
+    add(details, 'summary', label + ' members · ' + count + ' scanned');
     const list = add(details, 'ul');
     for (const member of members) {
-      add(list, 'li', member.path.join(' → ') + ' · ' + member.status);
+      add(list, 'li', [member.path.join(' → '), member.type, member.status].filter(Boolean).join(' · '));
     }
+  }
+  if (['7zip', 'RAR'].includes(data.type)) {
+    add($('coverage'), 'p', 'Archive recognized. Upload extracted member files for deeper scanning.', 'notice');
   }
   const missing = data.coverage.external_checks_missing || [];
   if (missing.length) add($('coverage'), 'p', 'Matching tools missing from PATH: ' + missing.join(', '), 'notice');
@@ -283,7 +291,7 @@ function showResult(data) {
   $('tool-report').replaceChildren();
   for (const tool of data.external_tools) {
     const details = add($('tool-report'), 'details', undefined, 'tool-result');
-    add(details, 'summary', tool.tool + ' · ' + tool.status);
+    add(details, 'summary', [tool.tool, tool.member_path?.join(' → '), tool.status].filter(Boolean).join(' · '));
     if (tool.output || tool.error) add(details, 'pre', tool.output || tool.error);
   }
   $('tool-details').hidden = data.external_tools.length === 0;

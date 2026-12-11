@@ -3,7 +3,7 @@
 import struct
 import zlib
 
-PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
+from .formats import PNG_MAGIC
 MAX_PNG_PIXELS = 256 * 1024
 MAX_PNG_CHUNKS = 4096
 CHANNELS = {0: 'Y', 2: 'RGB', 4: 'YA', 6: 'RGBA'}

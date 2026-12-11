@@ -133,7 +133,7 @@ CLI RSA integers accept decimal or `0x` hexadecimal. `--p` or `--q` supplies a k
 
 Drop one file into the dashboard and click **Analyze file**. **All checks** is the default.
 **Try sample ZIP** runs a built-in example with a nested flag. Each section keeps the same file
-and flag search, focuses its evidence panel, and chooses relevant installed adapters automatically when **Optional external tools** is checked. Tool output is also searched for layered flags. The built-in workflow runs with Python alone.
+and flag search, focuses its evidence panel, and chooses relevant installed adapters automatically when **Optional external tools** is checked. Tool output is also searched for layered flags. The built-in workflow runs with Python alone. The report shows how the uploaded file type was detected. ZIP and TAR entries also show their detected formats, including source types where the extension supports the label. When Poppler tools are enabled and installed, up to eight PDF members are sent to the local text extractor and the recovered text is scanned for layered flags.
 
 | Section | Built-in evidence | Optional tools |
 | --- | --- | --- |

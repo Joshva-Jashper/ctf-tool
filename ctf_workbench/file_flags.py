@@ -13,7 +13,8 @@ import zipfile
 import zlib
 
 from .crypto import FLAG_BODY, MAX_TEXT, structured_transforms
-from .png import PNG_MAGIC, png_payloads
+from .formats import BZIP2_MAGIC, GZIP_MAGIC, PNG_MAGIC, XZ_MAGIC, identify_format
+from .png import png_payloads
 
 MAX_DEPTH = 5
 MAX_STATES = 256
@@ -21,6 +22,7 @@ MAX_SOURCES = 512
 MAX_MEMBERS = 32
 MAX_ZIP_FILES = 128
 MAX_ZIP_REPORT = 200
+MAX_MEMBER_PDFS = 8
 MAX_MEMBER_BYTES = 2 * 1024 * 1024
 MAX_EXPANDED_BYTES = 8 * 1024 * 1024
 MAX_CANDIDATES = 100
@@ -28,9 +30,6 @@ MAX_GZIP_STREAMS = 16
 MAX_GUESSES = 128
 MAX_PNG_FILES = 8
 ZIP_METHODS = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
-GZIP_MAGIC = b'\x1f\x8b\x08'
-XZ_MAGIC = b'\xfd7zXZ\x00'
-BZIP2_MAGIC = b'BZh'
 WIDE_STRINGS = (
     ('UTF-16LE', re.compile(rb'[\x20-\x7e]\x00(?:[\x20-\x7e]\x00){3,}')),
     ('UTF-16BE', re.compile(rb'\x00[\x20-\x7e](?:\x00[\x20-\x7e]){3,}')),
@@ -83,6 +82,8 @@ class FileFlagSearch:
         self.archive_members = 0
         self.members_checked = 0
         self.zip_member_report = []
+        self.tar_member_report = []
+        self.pdf_members = []
         self.members_skipped = 0
         self.tar_members_checked = 0
         self.tar_members_scanned = 0
@@ -158,9 +159,9 @@ class FileFlagSearch:
                     return True
                 for item in entries:
                     path = (*payload.path, f'ZIP member {item.filename}')
-                    status = self.scan_zip_member(archive, item, path, payload.depth + 1)
+                    status, style = self.scan_zip_member(archive, item, path, payload.depth + 1)
                     if len(self.zip_member_report) < MAX_ZIP_REPORT:
-                        self.zip_member_report.append({'path': list(path), 'status': status})
+                        self.zip_member_report.append({'path': list(path), 'status': status, **style})
                 return True
         except (zipfile.BadZipFile, OSError, UnicodeError, ValueError, NotImplementedError) as exc:
             if not payload.path:
@@ -169,38 +170,47 @@ class FileFlagSearch:
 
     def scan_zip_member(self, archive, item, path, depth):
         if item.is_dir():
-            return 'directory'
+            return 'directory', {}
         if item.flag_bits & 1:
             self.members_skipped += 1
-            return 'encrypted'
+            return 'encrypted', {}
         if item.compress_type not in ZIP_METHODS:
             self.members_skipped += 1
-            return 'unsupported compression'
+            return 'unsupported compression', {}
         if self.members_checked >= MAX_ZIP_FILES:
             self.limits.add('ZIP file count')
             self.members_skipped += 1
-            return 'file limit reached'
+            return 'file limit reached', {}
         limit = self.member_limit()
         if item.file_size > limit:
             self.limits.add('ZIP member or derived bytes')
             self.members_skipped += 1
-            return 'size limit reached'
+            return 'size limit reached', {}
         self.members_checked += 1
         try:
             with archive.open(item) as member:
                 content = member.read(limit + 1)
         except (zipfile.BadZipFile, OSError, EOFError, RuntimeError, ValueError, zlib.error):
             self.members_skipped += 1
-            return 'unreadable'
+            return 'unreadable', {}
         if len(content) > limit:
             self.limits.add('ZIP member or derived bytes')
             self.members_skipped += 1
-            return 'size limit reached'
+            return 'size limit reached', {}
         self.archive_members += 1
-        self.expanded_bytes += len(content)
-        self.collect(content, path)
-        self.enqueue(content, path, depth, charge=False)
-        return 'scanned'
+        return 'scanned', self.scan_member(content, path, depth, item.filename)
+
+    def scan_member(self, data, path, depth, filename):
+        style = identify_format(data, filename)
+        self.expanded_bytes += len(data)
+        self.collect(data, path)
+        self.enqueue(data, path, depth, charge=False)
+        if style['type'] == 'PDF':
+            if len(self.pdf_members) < MAX_MEMBER_PDFS:
+                self.pdf_members.append((path, data, depth))
+            else:
+                self.limits.add('nested PDF count')
+        return style
 
     def tar_members(self, payload):
         if payload.data[257:262] != b'ustar':
@@ -234,10 +244,9 @@ class FileFlagSearch:
                         self.tar_members_skipped += 1
                         continue
                     self.tar_members_scanned += 1
-                    self.expanded_bytes += len(data)
                     path = (*payload.path, f'TAR member {item.name}')
-                    self.collect(data, path)
-                    self.enqueue(data, path, payload.depth + 1, charge=False)
+                    style = self.scan_member(data, path, payload.depth + 1, item.name)
+                    self.tar_member_report.append({'path': list(path), 'status': 'scanned', **style})
         except (OSError, tarfile.TarError, ValueError, OverflowError):
             self.tar_members_skipped += 1
 
@@ -435,6 +444,7 @@ class FileFlagSearch:
             'derived_byte_limit': MAX_EXPANDED_BYTES,
             'zip_member_limit': MAX_ZIP_FILES,
             'zip_members': self.zip_member_report,
+            'tar_members': self.tar_member_report,
             'zip_member_report_limit': MAX_ZIP_REPORT,
             'member_byte_limit': MAX_MEMBER_BYTES,
             'decode_source_limit': MAX_SOURCES,

@@ -199,7 +199,31 @@ class FileTests(unittest.TestCase):
         members = report['coverage']['zip_members']
         self.assertEqual(report['coverage']['zip_members_scanned'], 43)
         self.assertEqual(sum(entry['status'] == 'directory' for entry in members), 40)
-        self.assertIn({'path': ['ZIP member nested.zip', 'ZIP member clue.dat'], 'status': 'scanned'}, members)
+        self.assertIn({
+            'path': ['ZIP member nested.zip', 'ZIP member clue.dat'], 'status': 'scanned',
+            'type': 'Text', 'basis': 'printable UTF-8 sample',
+        }, members)
+
+    def test_zip_format_routing_runs_pdf_text_extraction(self):
+        stream = BytesIO()
+        with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('source.sage', 'x = 42')
+            archive.writestr('document.unknown', b'%PDF-1.5 fake document')
+        clue = base64.b64encode(b'flag{inside_nested_pdf}').decode()
+        def test_adapter(name, path, **kwargs):
+            if name == 'pdftotext':
+                self.assertEqual(path.read_bytes(), b'%PDF-1.5 fake document')
+                return {'tool': name, 'status': 'ok', 'output': clue}
+            return {'tool': name, 'status': 'ok', 'output': ''}
+        with patch('ctf_workbench.analysis.shutil.which', return_value='/installed'), patch(
+            'ctf_workbench.analysis.run_tool', side_effect=test_adapter,
+        ):
+            report = self.analyze_bytes(stream.getvalue(), external='auto', workload='forensics')
+        members = report['coverage']['zip_members']
+        self.assertEqual([member['type'] for member in members], ['SageMath source', 'PDF'])
+        flag = next(hit for hit in report['flag_candidates'] if hit['flag'] == 'flag{inside_nested_pdf}')
+        self.assertEqual(flag['source'], 'tool pdftotext')
+        self.assertEqual(flag['path'], ['ZIP member document.unknown', 'base64'])
 
     def test_report_distinguishes_placeholder_flags(self):
         report = self.analyze_bytes(b'CTF{CENSORED}\nflag{a_real_candidate}')
