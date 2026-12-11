@@ -1,10 +1,12 @@
 import base64
+import binascii
 import bz2
 import gzip
 from io import BytesIO
 import hashlib
 import http.client
 import json
+import os
 import lzma
 import re
 from pathlib import Path
@@ -19,7 +21,7 @@ from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 from ctf_workbench.crypto import structured_transforms, auto_crypto, rsa_triage, vigenere, xor_bytes, hash_lookup, root, wiener, probable_prime
 from ctf_workbench.analysis import inspect_file, elf_headers
-from ctf_workbench.tools import run_tool, tool_available
+from ctf_workbench.tools import ghidra_executable, matching_workload_tools, run_tool, tool_available
 from ctf_workbench.server import make_handler
 
 class CryptoTests(unittest.TestCase):
@@ -50,6 +52,14 @@ class CryptoTests(unittest.TestCase):
     def test_caesar(self):self.assertFlag('synt{ebg13}','flag{rot13}')
     def test_xor_search(self):self.assertFlag(bytes(c^42 for c in b'flag{xor_found}').hex(),'flag{xor_found}')
     def test_morse(self):self.assertIn('HELLO WORLD',[x['text'] for x in auto_crypto('.... . .-.. .-.. --- / .-- --- .-. .-.. -..')['candidates']])
+    def test_atbash(self):self.assertFlag('uozt{zgyzhs}', 'flag{atbash}')
+    def test_octal_escape(self):self.assertFlag(r'\146\154\141\147\173octal\175', 'flag{octal}')
+    def test_uuencode(self):
+        encoded = binascii.b2a_uu(b'flag{uuencode}').decode().rstrip('\n')
+        self.assertFlag(f'begin 644 clue.txt\n{encoded}\n`\nend\n', 'flag{uuencode}')
+    def test_zlib_crypto_decode(self):
+        encoded = zlib.compress(b'flag{zlib_text}')
+        self.assertFlag(encoded.hex(), 'flag{zlib_text}')
     def test_vigenere(self):self.assertEqual(vigenere('LXFOPV EF RNHR','LEMON'),'ATTACK AT DAWN')
     def test_xor_reversible(self):
         d=b'hello\x00\xff';key=b'abc';self.assertEqual(xor_bytes(xor_bytes(d,key),key),d)
@@ -84,6 +94,18 @@ class FileTests(unittest.TestCase):
             p=Path(d)/'sample';p.write_bytes(b'flag{raw}\n'+base64.b64encode(b'flag{encoded}')+b'\x00'+'flag{wide}'.encode('utf-16le'))
             found=[x['flag'] for x in inspect_file(p)['flag_candidates']]
             for flag in ('flag{raw}','flag{encoded}','flag{wide}'):self.assertIn(flag,found)
+
+    def test_l3m0n_flag_prefix(self):
+        report = self.analyze_bytes(b'Here is the answer: L3m0n{green_tea}')
+        self.assertIn('L3m0n{green_tea}', [hit['flag'] for hit in report['flag_candidates']])
+
+    def test_atbash_file_probe_uses_known_flag_prefixes(self):
+        report = self.analyze_bytes(b'uozt{zgyzhs}')
+        hit = next(hit for hit in report['flag_candidates'] if hit['flag'] == 'flag{atbash}')
+        self.assertEqual(hit['path'], ['Atbash'])
+        placeholder = self.analyze_bytes(b'CTF{CENSORED}')
+        self.assertEqual([hit['flag'] for hit in placeholder['placeholder_candidates']], ['CTF{CENSORED}'])
+        self.assertNotIn('XGU{CENSORED}', [hit['flag'] for hit in placeholder['flag_candidates']])
     def analyze_bytes(self, content, **kwargs):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'challenge'
@@ -103,6 +125,13 @@ class FileTests(unittest.TestCase):
         self.assertEqual(hit['offset'], 0)
         self.assertEqual(report['coverage']['zip_members_scanned'], 1)
         self.assertEqual(report['coverage']['gzip_streams_scanned'], 1)
+
+    def test_embedded_zlib_and_base64_flag_evidence(self):
+        clue = zlib.compress(base64.b64encode(b'flag{embedded_zlib}'))
+        report = self.analyze_bytes(b'prefix:' + clue + b':suffix')
+        hit = next(item for item in report['flag_candidates'] if item['flag'] == 'flag{embedded_zlib}')
+        self.assertEqual(hit['path'], [f'zlib at byte 7', 'base64'])
+        self.assertEqual(report['coverage']['zlib_streams_scanned'], 1)
 
     def test_exact_prefix_and_offset_after_decoy_strings(self):
         clue = base64.b64encode(b'CampusCTF{late_hit}'.hex().encode())
@@ -277,6 +306,29 @@ class FileTests(unittest.TestCase):
             self.analyze_bytes(key, external='auto', workload='reverse')
             self.assertEqual(run.call_args.args[0], 'file')
 
+    def test_ghidra_is_selected_for_elf_when_installed(self):
+        with patch('ctf_workbench.tools.ghidra_executable', return_value='/opt/ghidra/support/analyzeHeadless'):
+            self.assertTrue(tool_available('ghidra'))
+            self.assertIn('ghidra', matching_workload_tools(b'\x7fELF' + b'\0' * 64, 'reverse'))
+
+    def test_ghidra_requires_native_decompiler_for_host_architecture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            launcher = home / 'support' / 'analyzeHeadless'
+            launcher.parent.mkdir()
+            launcher.write_text('#!/bin/sh\n')
+            launcher.chmod(0o755)
+            with patch.dict(os.environ, {'GHIDRA_HOME': str(home)}), patch('ctf_workbench.tools.platform.machine', return_value='aarch64'):
+                self.assertIsNone(ghidra_executable())
+            decompiler = home / 'Ghidra' / 'Features' / 'Decompiler' / 'os' / 'linux_x86_64' / 'decompile'
+            decompiler.parent.mkdir(parents=True)
+            decompiler.write_text('not for this architecture')
+            decompiler.chmod(0o755)
+            with patch.dict(os.environ, {'GHIDRA_HOME': str(home)}), patch('ctf_workbench.tools.platform.machine', return_value='aarch64'):
+                self.assertIsNone(ghidra_executable())
+            with patch.dict(os.environ, {'GHIDRA_HOME': str(home)}), patch('ctf_workbench.tools.platform.machine', return_value='x86_64'):
+                self.assertEqual(ghidra_executable(), str(launcher))
+
     def test_elf_hardening(self):
         ident=b'\x7fELF'+bytes([2,1,1])+b'\0'*9
         header=struct.pack('<HHIQQQIHHHHHH',3,62,1,0x1000,64,0,0,64,56,2,64,0,0)
@@ -396,6 +448,14 @@ class ServerTests(unittest.TestCase):
 
     def test_crypto_api(self):
         status,body=self.request('/api/crypto',{'text':base64.b64encode(b'flag{api}').decode()});self.assertEqual(status,200);self.assertIn(b'flag{api}',body)
+    def test_hash_api(self):
+        status,body=self.request('/api/hash',{
+            'target': hashlib.sha256(b'local-secret').hexdigest(), 'algorithm': 'sha256',
+            'words': 'wrong\nlocal-secret\n',
+        })
+        self.assertEqual(status,200);self.assertEqual(json.loads(body)['found'],'local-secret')
+    def test_hash_api_size_limit(self):
+        self.assertEqual(self.request('/api/hash',{'target':'0'*64,'words':'x'*(2*1024*1024+1)})[0],400)
     def test_file_api(self):
         status,body=self.request('/api/analyze',{'data':base64.b64encode(b'flag{upload}').decode(),'name':'../../sample.txt'});self.assertEqual(status,200);self.assertIn(b'flag{upload}',body)
     def test_file_api_flag_prefix(self):

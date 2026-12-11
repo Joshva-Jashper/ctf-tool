@@ -1,5 +1,6 @@
 """Bounded crypto triage. Candidates are evidence, not proof of a solution."""
 import base64
+import binascii
 import codecs
 import collections
 import hashlib
@@ -7,6 +8,7 @@ import html
 import math
 import re
 import urllib.parse
+import zlib
 
 from ._vendor import base58
 
@@ -14,6 +16,10 @@ BASE58_TOKEN = re.compile(rb'[' + base58.BITCOIN_ALPHABET + rb']{8,1024}')
 FLAG_BODY = rb'\{[\x20-\x7a\x7c\x7e]{1,200}\}'
 FLAG = re.compile(rb'[A-Za-z][A-Za-z0-9_]{1,31}' + FLAG_BODY)
 MAX_TEXT = 8192
+ATBASH_TABLE = bytes.maketrans(
+    b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+    b'ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkjihgfedcba',
+)
 
 def flags(data):
     return list(dict.fromkeys(m.group().decode('utf-8', 'replace') for m in FLAG.finditer(data)))[:100]
@@ -68,6 +74,26 @@ def structured_transforms(data):
         yield 'HTML entities', html.unescape(text).encode()
     if re.search(r'\\x[0-9a-fA-F]{2}', text):
         yield 'hex escapes', re.sub(rb'\\x([0-9a-fA-F]{2})', lambda m: bytes([int(m[1],16)]), data)
+    if re.search(r'\\[0-7]{1,3}', text):
+        octets = [int(match.group()[1:], 8) for match in re.finditer(r'\\[0-7]{1,3}', text)]
+        if all(value < 256 for value in octets):
+            yield 'octal escapes', re.sub(rb'\\([0-7]{1,3})', lambda m: bytes([int(m[1], 8)]), data)
+    if text.startswith('begin ') and '\nend' in text:
+        try:
+            encoded = text.splitlines()[1:-1]
+            decoded = b''.join(binascii.a2b_uu(line.encode()) for line in encoded if line)
+            if decoded:
+                yield 'uuencode', decoded
+        except (binascii.Error, ValueError):
+            pass
+    if len(data) >= 2 and data[0] & 15 == 8 and data[0] >> 4 <= 7 and (data[0] << 8 | data[1]) % 31 == 0:
+        try:
+            decoder = zlib.decompressobj()
+            decoded = decoder.decompress(data, MAX_TEXT + 1)
+            if decoder.eof and len(decoded) <= MAX_TEXT:
+                yield 'zlib', decoded
+        except zlib.error:
+            pass
     if text and set(text) <= set('.-/ \n\r'):
         try:
             yield 'Morse', ' '.join(''.join(MORSE[x] for x in word.split()) for word in text.split('/')).encode()
@@ -78,6 +104,7 @@ def structured_transforms(data):
 def transforms(data):
     yield from structured_transforms(data)
     yield 'reverse', data[::-1]
+    yield 'Atbash', data.translate(ATBASH_TABLE)
     text = data.decode('utf-8', 'replace').strip()
     if text.isascii():
         for n in range(1,26):
@@ -136,7 +163,7 @@ def auto_crypto(text, depth=3):
     for n,name in [(32,'MD5-sized'),(40,'SHA-1-sized'),(64,'SHA-256-sized'),(128,'SHA-512-sized')]:
         if len(compact) == n and re.fullmatch('[0-9a-fA-F]+',compact):
             hints.append(f'{name} hex value; length alone cannot identify a hash algorithm')
-    return {'checks':['base64/base64url/base32','base58/base58check','hex/binary/decimal bytes','URL/HTML/hex escapes','Morse','ROT1–25/ROT47/reversal','single-byte XOR'], 'states_checked':len(seen),'depth':depth,'xor_prefix_limit':4096,'flag_candidates':list(unique.values())[:100],'hints':hints,'candidates':candidates[:30], 'limitations':'Bounded heuristic search; does not break secure encryption. Flag patterns can produce false positives.'}
+    return {'checks':['base64/base64url/base32','base58/base58check','hex/binary/decimal bytes','URL/HTML/hex/octal escapes','uuencode','zlib','Atbash','Morse','ROT1–25/ROT47/reversal','single-byte XOR'], 'states_checked':len(seen),'depth':depth,'xor_prefix_limit':4096,'flag_candidates':list(unique.values())[:100],'hints':hints,'candidates':candidates[:30], 'limitations':'Bounded heuristic search; does not break secure encryption. Flag patterns can produce false positives.'}
 
 def xor_bytes(data, key):
     if not key:

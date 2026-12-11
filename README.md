@@ -2,11 +2,13 @@
 
 A local crypto and reverse-engineering toolkit built for Joshva. Paste encoded text or inspect a challenge file, follow the evidence, and export a JSON report. The core needs only Python 3.10+; Python 3.11 or 3.12 is a practical choice when adding third-party libraries.
 
-## Start in two commands
+## Start
 
-Extract the archive, open a terminal in the `ctf-workbench` folder, then run:
+Clone the repository, open a terminal in its folder, and run:
 
 ```bash
+git clone https://github.com/Joshva-Jashper/ctf-tool.git
+cd ctf-tool
 python3 -m ctf_workbench doctor
 python3 -m ctf_workbench serve
 ```
@@ -19,17 +21,19 @@ No API key, account, package installation, or internet connection is required fo
 
 | Area | Built-in checks | Result |
 | --- | --- | --- |
-| Automatic text triage | Base64, Base64url, Base32, Base58, checksum-verified Base58Check, hex, binary and decimal bytes; URL encoding, HTML entities, hex escapes, Morse, reversal, ROT1–25, ROT47 | Ranked candidates with the transformation chain |
+| Automatic text triage | Base64, Base64url, Base32, Base58, checksum-verified Base58Check, hex, binary and decimal bytes; URL/HTML, hex/octal escapes, uuencode, zlib, Morse, Atbash, reversal, ROT1–25, ROT47 | Ranked candidates with the transformation chain |
 | XOR | Single-byte key search and known repeating-key XOR | Text, hex, key, flag candidates |
 | Classical crypto | Caesar search and known-key Vigenère encryption/decryption | Candidate plaintext |
 | Weak RSA | Small factors below 10000, perfect-square modulus, shared prime with a second modulus, Wiener’s attack, Fermat’s close-factor search, ciphertext GCD, exact low-exponent root | Recovered factors, private exponent when applicable, plaintext candidates |
 | Hashes | MD5/SHA-1/SHA-256/SHA-512 length hints; local wordlist matching via CLI | Algorithm-qualified dictionary match, not general hash reversal |
-| File analysis | SHA-256, entropy, strings, signature offsets, layered decoding, ZIP/TAR members, embedded gzip, and PNG text/pixel data | Flag candidates with source, decoding path and offset |
+| File analysis | SHA-256, entropy, strings, signature offsets, layered decoding, ZIP/TAR members, embedded gzip/zlib, and PNG text/pixel data | Flag candidates with source, decoding path and offset |
 | ELF | Class, architecture ID, entry point, ELF type, GNU_STACK, GNU_RELRO | Protection hints; presence of a symbol or flag is not proof of vulnerability |
-| External tools | Type-based automatic selection, explicit selection, timeouts and output bounds | Per-tool status, command, exit code and captured output |
+| External tools | Type-based automatic selection (including Ghidra when configured), explicit selection, timeouts and output bounds | Per-tool status, command, exit code and captured output |
 | Reporting | Browser download or CLI `--out` | Reproducible JSON evidence |
 
-Auto mode does not promise to identify every weakness or solve every challenge. It performs bounded checks and reports coverage. A secure cipher or properly padded RSA will not yield a solution just because the tool ran. Flag detection uses printable `prefix{...}` patterns with a prefix of 2–32 characters; flags in other formats require manual inspection. Matches, including plausible decoys, are candidates until the CTF accepts them.
+Auto mode does not promise to identify every weakness or solve every challenge. It performs bounded checks and reports coverage. A secure cipher or properly padded RSA will not yield a solution just because the tool ran. Flag detection uses printable `prefix{...}` patterns with a prefix of 2–32 characters; common prefixes include `flag`, `picoCTF`, `HTB`, and `L3m0n`. A custom prefix match is case-sensitive. Flags in other formats require manual inspection. Matches, including plausible decoys, are candidates until the CTF accepts them.
+
+The browser also includes a **Crypto Lab** for automatic decoding (up to five layers, with decoded candidates downloadable as local `.bin` files), textbook RSA triage, known-key XOR, known-key Vigenère, and hash comparison against a wordlist you provide. Inputs are processed by the local server; wordlists are not uploaded to a third-party service. Automatic file checks are read-only transformations and metadata probes: they do not execute challenge binaries or send exploit payloads to targets.
 
 ## Tool connections and GitHub projects
 
@@ -64,30 +68,29 @@ The built-in Base58 decoder uses the MIT-licensed Python implementation from [ke
 
 ## Optional setup on Linux
 
-Review and run `./install-tools.sh` to install the file identification, PDF extraction and OCR tools on Ubuntu/Debian or Fedora. It uses sudo and your package manager. You can instead install them yourself:
+Review and run `./install-tools.sh --all` to install system analyzers plus the optional Python libraries and RsaCtfTool in `.venv`; `./install-tools.sh` installs system tools only. Both modes use sudo for OS packages. The script uses APT/RubyGems on Ubuntu/Debian and attempts supported DNF packages on Fedora. After `--all`, activate `.venv` before running the workbench so Python adapters are visible. Ghidra remains a separate upstream download because it is a large standalone distribution:
 
 ```bash
-# Ubuntu / Debian
-sudo apt-get update
-sudo apt-get install file binutils libimage-exiftool-perl poppler-utils openssl tesseract-ocr tesseract-ocr-eng python3-pil
-
 # Fedora
 sudo dnf install file binutils perl-Image-ExifTool poppler-utils openssl tesseract tesseract-langpack-eng python3-pillow
 ```
 
 If you run the workbench in a virtual environment, install Pillow there with `python -m pip install ".[ocr]"`. OCR uses the local Tesseract executable and its English language data. It reads images up to 12 megapixels and processes up to eight image members per upload within the external-tool time budget. Read the extracted text in the report when a character looks ambiguous.
 
-For Python companion libraries and ROPgadget, use a virtual environment:
+To install Ghidra, download it from the [official Ghidra releases](https://github.com/NationalSecurityAgency/ghidra/releases), extract it, and set `GHIDRA_HOME` to the extracted directory. The workbench reports it as available only when the matching Linux native decompiler is present. The official Ghidra 12.2 archive tested on ARM64 here included only an x86_64 Linux decompiler, so headless import could start but decompilation could not; use a matching build or a supported host. For the Python companion libraries, ROPgadget, and the official RsaCtfTool source, use a virtual environment (or run the `--all` installer):
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install '.[extras]'
+python -m pip install '.[extras,ocr]'
+python -m pip install 'git+https://github.com/RsaCtfTool/RsaCtfTool.git@7b0dc136f3c4c5ac6f28bd57a90f6a28b51d89ac'
 python -m ctf_workbench doctor
 ```
 
-The extras contain pwntools, angr, pyelftools, PyCryptodome and ROPgadget. They are optional; dependency compatibility varies by Python version and platform. They do not install Ghidra, radare2, Binwalk, RsaCtfTool, Ruby zsteg, or Wireshark. Use the official project instructions linked above for those tools. Ghidra also needs the Java version required by your Ghidra release.
+The RsaCtfTool adapter uses only the Wiener attack and does not enable its optional `--sendtofdb` network-reporting switch. Other RsaCtfTool attacks are not exposed by this workbench adapter.
+
+The extras contain pwntools, angr, pyelftools, PyCryptodome and ROPgadget. They are optional; dependency compatibility varies by Python version and platform. They do not install Ghidra, radare2, Binwalk, RsaCtfTool, Ruby zsteg, or Wireshark. Use the official project instructions linked above for those tools. Ghidra also needs the Java version required by your release and a native decompiler built for the current operating system and architecture.
 
 ```bash
 export GHIDRA_HOME=/absolute/path/to/your/ghidra
@@ -155,7 +158,7 @@ Use `--no-decode` for raw and UTF-16 flag matching and ZIP metadata. The built-i
 with no external tool selection.
 
 The scanner checks raw bytes and UTF-16LE/BE, looks for encoded tokens within text,
-and follows supported transformations across layers. For example, a result can trace
+and follows supported transformations across layers, including bounded embedded gzip and zlib streams. For example, a result can trace
 `ZIP member notes.txt → token at byte 14 → Base64 → gzip at byte 0`. The candidate's final
 offset is measured within the resulting payload. Archive members are read in memory. Common placeholder bodies such as `censored` appear separately as possible placeholders.
 
@@ -195,7 +198,7 @@ The angr example requires real addresses and a suitable input model; it is a sta
 - Embedded signatures are hints, not verified embedded files; up to 30 offsets per signature.
 - File search uses up to five layers, 256 states, and 512 distinct text sources. Speculative rotations, reversal of brace patterns, and XOR look for common flag prefixes or the supplied prefix. XOR checks use up to 4 KiB per source.
 - TAR scanning reads regular ustar members, skips links, and is capped at 32 member entries. PNG scanning checks up to eight files and reads tEXt, zTXt and iTXt chunks. Pixel analysis covers up to 262,144 pixels per file in supported non-interlaced 8-bit grayscale/RGB layouts, including alpha. It checks byte-aligned least-significant bits in row order.
-- ZIP metadata and per-member scan outcomes list up to 200 entries. The scanner attempts up to 128 supported ZIP files, 16 gzip streams, and 16 XZ or bzip2 streams. It reads stored and Deflate ZIP members and standard gzip streams, with up to 2 MiB per member or stream and a shared budget of 8 MiB for derived data. Directories, encrypted ZIP members, and unsupported ZIP compression methods receive explicit status labels. Unknown file extensions still receive raw and layered text checks. The JSON coverage section reports skips and reached limits.
+- ZIP metadata and per-member scan outcomes list up to 200 entries. The scanner attempts up to 128 supported ZIP files, 16 gzip streams, 16 zlib streams, and 16 XZ or bzip2 streams. It reads stored and Deflate ZIP members and standard compressed streams, with up to 2 MiB per member or stream and a shared budget of 8 MiB for derived data. Directories, encrypted ZIP members, and unsupported ZIP compression methods receive explicit status labels. Unknown file extensions still receive raw and layered text checks. The JSON coverage section reports skips and reached limits.
 - RSA inputs are capped at 8192 bits; Fermat uses 20000 iterations. Small-factor and low-exponent searches have the limits stated in the report. Probable-prime checks are not formal primality proofs.
 - External-tool execution defaults to 25 seconds; CLI maximum is 180 seconds. Returned output is capped at 200000 bytes; a monitored 2 MiB output budget terminates an overly chatty tool. Temporary output can briefly overshoot between polls. On POSIX the process group is killed on timeout.
 - Dashboard runs at most two analysis jobs concurrently. The auto-tools option selects checks by magic bytes and overrides individual selections; uncheck it to select tools yourself.

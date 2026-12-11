@@ -12,7 +12,7 @@ import tarfile
 import zipfile
 import zlib
 
-from .crypto import FLAG_BODY, MAX_TEXT, structured_transforms
+from .crypto import ATBASH_TABLE, FLAG_BODY, MAX_TEXT, structured_transforms
 from .formats import BZIP2_MAGIC, GZIP_MAGIC, PNG_MAGIC, XZ_MAGIC, identify_format
 from .png import png_payloads
 
@@ -28,6 +28,8 @@ MAX_MEMBER_BYTES = 2 * 1024 * 1024
 MAX_EXPANDED_BYTES = 8 * 1024 * 1024
 MAX_CANDIDATES = 100
 MAX_GZIP_STREAMS = 16
+MAX_ZLIB_STREAMS = 16
+MAX_ZLIB_ATTEMPTS = 128
 MAX_GUESSES = 128
 MAX_PNG_FILES = 8
 ZIP_METHODS = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
@@ -39,9 +41,10 @@ WIDE_STRINGS = (
 TEXT_SOURCES = re.compile(rb'(?:\\x[0-9A-Fa-f]{2}){4,}|[A-Za-z0-9+/_-]{8,}={0,6}')
 ASCII_LINES = re.compile(rb'[ -~\t]{8,}')
 BINARY_BYTES = re.compile(rb'[^\t\n\r\x20-\x7e]')
+ZLIB_HEADERS = re.compile(rb'[\x08\x18\x28\x38\x48\x58\x68\x78].')
 BRACED_BODY = re.compile(FLAG_BODY)
 FLAG_LEADER = re.compile(rb'(?:^|[^A-Za-z0-9_])([A-Za-z][A-Za-z0-9_]{1,31})\Z')
-COMMON_PREFIXES = rb'flag|ctf|picoctf|htb|thm|inctf|ductf|uiuctf|corctf|buckeyectf'
+COMMON_PREFIXES = rb'flag|ctf|picoctf|htb|thm|inctf|ductf|uiuctf|corctf|buckeyectf|l3m0n'
 PREFIX = re.compile(r'[A-Za-z][A-Za-z0-9_]{1,31}')
 ALPHABET = (string.ascii_lowercase + string.ascii_uppercase).encode()
 ROTATIONS = [
@@ -95,6 +98,9 @@ class FileFlagSearch:
         }
         self.gzip_streams = 0
         self.gzip_scanned = 0
+        self.zlib_streams = 0
+        self.zlib_attempts = 0
+        self.zlib_scanned = 0
         self.compressed_scanned = 0
         self.expanded_bytes = 0
         self.guesses = 0
@@ -333,6 +339,37 @@ class FileFlagSearch:
         self.collect(decoded, path)
         self.enqueue(decoded, path, payload.depth + 1, charge=False)
 
+    def zlib_members(self, payload):
+        data = payload.data
+        # RFC 1950 zlib headers: DEFLATE method, legal window size, and FCHECK.
+        for match in ZLIB_HEADERS.finditer(data):
+            offset = match.start()
+            cmf, flg = match[0]
+            if ((cmf << 8) | flg) % 31:
+                continue
+            if self.zlib_attempts >= MAX_ZLIB_ATTEMPTS:
+                self.limits.add('zlib header candidate limit')
+                return
+            self.zlib_attempts += 1
+            limit = self.member_limit()
+            try:
+                decoder = zlib.decompressobj()
+                decoded = decoder.decompress(memoryview(data)[offset:], limit + 1)
+            except zlib.error:
+                continue
+            if len(decoded) > limit:
+                self.limits.add('zlib stream or derived bytes')
+            elif decoder.eof:
+                if self.zlib_streams >= MAX_ZLIB_STREAMS:
+                    self.limits.add('zlib stream count')
+                    return
+                self.zlib_streams += 1
+                self.expanded_bytes += len(decoded)
+                self.zlib_scanned += 1
+                path = (*payload.path, f'zlib at byte {offset}')
+                self.collect(decoded, path)
+                self.enqueue(decoded, path, payload.depth + 1, charge=False)
+
     def guess(self, data, path):
         if len(data) < 5:
             return
@@ -341,6 +378,7 @@ class FileFlagSearch:
             return
         self.guesses += 1
         if b'{' in data and b'}' in data:
+            self.collect(data.translate(ATBASH_TABLE), (*path, 'Atbash'), guessed=True)
             for shift, table in enumerate(ROTATIONS, 1):
                 self.collect(data.translate(table), (*path, f'ROT{shift}'), guessed=True)
         if b'L' in data and b'N' in data:  # ROT47 encodes the closing and opening braces as L and N.
@@ -429,6 +467,7 @@ class FileFlagSearch:
                 continue
             if payload.whole:
                 self.gzip_members(payload)
+                self.zlib_members(payload)
                 self.compressed_stream(payload)
                 self.tar_members(payload)
                 self.inspect_png(payload)
@@ -456,6 +495,8 @@ class FileFlagSearch:
             'zip_members_scanned': self.archive_members,
             'zip_members_skipped': self.members_skipped,
             'gzip_streams_scanned': self.gzip_scanned,
+            'zlib_streams_scanned': self.zlib_scanned,
+            'zlib_header_candidates_checked': self.zlib_attempts,
             'xz_bzip2_streams_scanned': self.compressed_scanned,
             'tar_members_scanned': self.tar_members_scanned,
             'tar_members_skipped': self.tar_members_skipped,
