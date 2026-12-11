@@ -22,7 +22,8 @@ MAX_SOURCES = 512
 MAX_MEMBERS = 32
 MAX_ZIP_FILES = 128
 MAX_ZIP_REPORT = 200
-MAX_MEMBER_PDFS = 8
+MAX_MEMBERS_PER_EXTRACTOR = 8
+MEMBER_EXTRACTORS = {'PDF': 'pdftotext', 'JPEG': 'tesseract', 'PNG': 'tesseract'}
 MAX_MEMBER_BYTES = 2 * 1024 * 1024
 MAX_EXPANDED_BYTES = 8 * 1024 * 1024
 MAX_CANDIDATES = 100
@@ -83,7 +84,7 @@ class FileFlagSearch:
         self.members_checked = 0
         self.zip_member_report = []
         self.tar_member_report = []
-        self.pdf_members = []
+        self.extractor_members = {'pdftotext': [], 'tesseract': []}
         self.members_skipped = 0
         self.tar_members_checked = 0
         self.tar_members_scanned = 0
@@ -205,11 +206,13 @@ class FileFlagSearch:
         self.expanded_bytes += len(data)
         self.collect(data, path)
         self.enqueue(data, path, depth, charge=False)
-        if style['type'] == 'PDF':
-            if len(self.pdf_members) < MAX_MEMBER_PDFS:
-                self.pdf_members.append((path, data, depth))
+        extractor = MEMBER_EXTRACTORS.get(style['type'])
+        if extractor:
+            members = self.extractor_members[extractor]
+            if len(members) < MAX_MEMBERS_PER_EXTRACTOR:
+                members.append((path, data, depth))
             else:
-                self.limits.add('nested PDF count')
+                self.limits.add('nested PDF count' if extractor == 'pdftotext' else 'nested OCR image count')
         return style
 
     def tar_members(self, payload):

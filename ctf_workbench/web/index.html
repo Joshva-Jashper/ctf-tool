@@ -111,12 +111,12 @@ pre{max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;b
 const $ = id => document.getElementById(id);
 const descriptions = {
   all: 'Scan archives, image channels, strings, and layered encodings in one pass.',
-  forensics: 'Inspect containers, signatures, PNG metadata, and pixel bit streams.',
+  forensics: 'Inspect archives, PNG channels and image text. Tesseract reads PNG and JPEG clues when installed.',
   reverse: 'Inspect ELF and PE headers, symbols when available, and readable strings.',
-  crypto: 'Follow supported encodings and simple transformations to recover candidate flags.',
+  crypto: 'Follow layered encodings including Base58, Base58Check, Base64 and hex.',
 };
 const workloadNames = {all: 'All checks', forensics: 'Forensics', reverse: 'Reverse engineering', crypto: 'Crypto & decoding'};
-const demo = 'UEsDBBQAAAAIAAAAIQDT3ML2FAAAABQAAAAKAAAAcmVhZG1lLnR4dAspqlQoyUhVyAcSRQppmTmpxXoAUEsDBBQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAY2x1ZS50eHTzMCn2dIQAZ0eDMp/g0MqykOKygMrk7LKsSn2vYE/DgEqLCq+iwFBHH+Oy/KigUJBaWwBQSwMEFAAAAAgAAAAhAPgqQqhfAAAAkgAAAAoAAABuZXN0ZWQuemlwC/BmZhFhYGDgAGJFho22jw/IAVkyQMwJxEn5eaXFeiUVJd2n1p7oMNLT7O36YNzBxe/lzcWv3XmGd7UP95atrAwB3oxMIsy4jYGBBkYGZEMDvFnZQAKMQGgOpF3BigBQSwECFAMUAAAACAAAACEA09zC9hQAAAAUAAAACgAAAAAAAAAAAAAAgAEAAAAAcmVhZG1lLnR4dFBLAQIUAxQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAAAAAAAAAAACAATwAAABjbHVlLnR4dFBLAQIUAxQAAAAIAAAAIQD4KkKoXwAAAJIAAAAKAAAAAAAAAAAAAACAAZUAAABuZXN0ZWQuemlwUEsFBgAAAAADAAMApgAAABwBAAAAAA==';
+const demo = 'UEsDBBQAAAAIAAAAIQDT3ML2FAAAABQAAAAKAAAAcmVhZG1lLnR4dAspqlQoyUhVyAcSRQppmTmpxXoAUEsDBBQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAY2x1ZS50eHTzMCn2dIQAZ0eDMp/g0MqykOKygMrk7LKsSn2vYE/DgEqLCq+iwFBHH+Oy/KigUJBaWwBQSwMEFAAAAAgAAAAhAOV1cTLrAgAAQQMAAAoAAABuZXN0ZWQuemlwC/BmZhFhYGDgAGJFhojFuvl6QJYOEHMCcVJ+XmmxXklFibH5Wq5+gyJOzo0Ga0/pcRiaGH3k2KzxmZNbl/d8sVZBGZfmag3PT50+mv0cJ9gZAlAMdc8P/GzPxMBgBcRcQJGC/OKS1CK9lMQSRiumo387A/zcebmkQDK8nh4uQQwMjClAdh4jkGCw6AmJZ2BgYvR0cQypmPN2umPfLQORNntp75TAzD1vkkKKWuQSoi7N/iKx2WHtSq2zOtVLDOYyF7QUNAecZVqSUN74ViXBLWSVVuin2x/uvdc/3/9cXbjlcdXtU/YNipdnnitZ9l8+6khFaV9OaYjqgcadAp8UWhYmqd7g2rpeY5rTe94/P1ivNtQt/Mhv3SAU0Ku9J00mMZZpS/yjbcYLbF/dUp9hdodX+6bO9HcHjcqPTfN58y7t8sWoZetY39yOTrFekLri9Y+p4g03Spf2e0vuVmCcp8leUnGlviT0/saQ/boHkqZHTGToT17LsiKquNFvpijnRyXbbL0LfupiX4I/vNIuSl63ZgmjxpT+K1a+648EaN/oFppw+3rxdYZV/V+zt/y242qt9LxU7B5eOCExZPk6xh85D+1mVouXv3t0cn/xhaUZy3n3qf+d0XHsw0Kfp/MOHNm/UWfRioe1myY5f7nVf1E365qt7q0dmfYVs40ucdWZrbzj+r4vbmHIJqFQ9veesxv/WSx4b2k+9YLe+QWar4oDme4cva0+S3vKdatdWS63Hx6pvnzQkofPi+nMvlnBN45Jtxflum35Z+a23dhV8wb32aAZZ5cXvjN/fPt5RK6GA6+VIqPa89L3qww0Jv/aNv3uiV07vW/1Fp/b+S3+n5epp5bPDc7aRO3Vl0/PVvk7x2/arojGArnlO1+bvE2d+D81xQocR8Z/p7+8v9d4w/q0hQmvQInC09XPZZ1TQlOANyOTCDPu1AsDDeCkBE/L6NrQ0ydCWyhKag3wZmUDiTMBYT6Q3sME4gEAUEsBAhQDFAAAAAgAAAAhANPcwvYUAAAAFAAAAAoAAAAAAAAAAAAAAIABAAAAAHJlYWRtZS50eHRQSwECFAMUAAAACAAAACEA8uzqejMAAAA4AAAACAAAAAAAAAAAAAAAgAE8AAAAY2x1ZS50eHRQSwECFAMUAAAACAAAACEA5XVxMusCAABBAwAACgAAAAAAAAAAAAAAgAGVAAAAbmVzdGVkLnppcFBLBQYAAAAAAwADAKYAAACoAwAAAAA=';
 let workload = 'all';
 let file = null;
 let inventory = null;
@@ -282,7 +282,8 @@ function showResult(data) {
     add($('coverage'), 'p', 'Archive recognized. Upload extracted member files for deeper scanning.', 'notice');
   }
   const missing = data.coverage.external_checks_missing || [];
-  if (missing.length) add($('coverage'), 'p', 'Matching tools missing from PATH: ' + missing.join(', '), 'notice');
+  if (missing.length) add($('coverage'), 'p', 'Matching tools unavailable: ' + missing.join(', '), 'notice');
+  if (missing.includes('tesseract')) add($('coverage'), 'p', 'To read text from pixels, install Tesseract with English data and Pillow for the Python running the workbench.', 'notice');
   const limits = data.coverage.flag_search_limits_reached;
   const imageSkips = data.coverage.png_skipped;
   if (limits.length) add($('coverage'), 'p', 'Search limits reached: ' + limits.join(', '), 'notice');

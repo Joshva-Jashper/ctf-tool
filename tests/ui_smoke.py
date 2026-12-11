@@ -26,7 +26,8 @@ def main():
             page.locator('#flags').get_by_text('flag{follow_the_file}', exact=True).wait_for()
             assert 'ZIP member clue.txt' in page.locator('#flags').inner_text()
             assert 'flag{nested_member}' in page.locator('#flags').inner_text()
-            assert 'ZIP members · 4 scanned' in page.locator('#coverage').inner_text()
+            assert 'base58check' in page.locator('#flags').inner_text()
+            assert 'ZIP members · 5 scanned' in page.locator('#coverage').inner_text()
             with page.expect_download() as pending:
                 page.locator('#download').click()
             assert 'flag{follow_the_file}' in Path(pending.value.path()).read_text()

@@ -11,6 +11,7 @@ license = {text = "MIT"}
 dependencies = []
 
 [project.optional-dependencies]
+ocr = ["Pillow"]
 extras = ["pwntools", "angr", "pyelftools", "pycryptodome", "ROPgadget"]
 
 [project.scripts]
@@ -20,4 +21,4 @@ ctf-workbench = "ctf_workbench.__main__:main"
 include = ["ctf_workbench*"]
 
 [tool.setuptools.package-data]
-ctf_workbench = ["web/*.html", "ghidra_scripts/*.java"]
+ctf_workbench = ["web/*.html", "ghidra_scripts/*.java", "_vendor/*.LICENSE"]

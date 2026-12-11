@@ -19,7 +19,7 @@ No API key, account, package installation, or internet connection is required fo
 
 | Area | Built-in checks | Result |
 | --- | --- | --- |
-| Automatic text triage | Base64, Base64url, Base32, hex, binary and decimal bytes; URL encoding, HTML entities, hex escapes, Morse, reversal, ROT1–25, ROT47 | Ranked candidates with the transformation chain |
+| Automatic text triage | Base64, Base64url, Base32, Base58, checksum-verified Base58Check, hex, binary and decimal bytes; URL encoding, HTML entities, hex escapes, Morse, reversal, ROT1–25, ROT47 | Ranked candidates with the transformation chain |
 | XOR | Single-byte key search and known repeating-key XOR | Text, hex, key, flag candidates |
 | Classical crypto | Caesar search and known-key Vigenère encryption/decryption | Candidate plaintext |
 | Weak RSA | Small factors below 10000, perfect-square modulus, shared prime with a second modulus, Wiener’s attack, Fermat’s close-factor search, ciphertext GCD, exact low-exponent root | Recovered factors, private exponent when applicable, plaintext candidates |
@@ -43,6 +43,7 @@ These are **real subprocess adapters**. They run if their executable is installe
 | `ghidra` | https://github.com/NationalSecurityAgency/ghidra | Headless analysis and decompilation through the included Java script |
 | `binwalk` | https://github.com/ReFirmLabs/binwalk | Signature scanning; extraction is not enabled |
 | `exiftool` | https://exiftool.org/ | Metadata |
+| `tesseract` | https://github.com/tesseract-ocr/tesseract | English OCR on PNG and JPEG images, including ZIP and TAR members |
 | `zsteg` | https://github.com/zed-0xff/zsteg | PNG/BMP steganography checks |
 | `ropgadget` | https://github.com/JonathanSalwan/ROPgadget | ROP gadget listing |
 | `pdfinfo`, `pdftotext` | https://poppler.freedesktop.org/ | PDF metadata and searchable text |
@@ -59,20 +60,22 @@ Companions are distinguished from runnable adapters:
 - [pwndbg](https://github.com/pwndbg/pwndbg): debugger companion; not launched automatically.
 - RsaCtfTool supports many additional attacks beyond this adapter. Follow its upstream documentation for those workflows.
 
-This project contains original orchestration and analysis code. It does not bundle copies of these repositories or their binaries. Third-party tools retain their own licenses. Optional adapters beyond the locally available binutils and file utilities were not end-to-end verified in the development environment.
+The built-in Base58 decoder uses the MIT-licensed Python implementation from [keis/base58 v2.1.1](https://github.com/keis/base58/tree/11c293f4479fafffbc7b766fcb703a835c02dccd). Its source and license ship in `ctf_workbench/_vendor`. The scanner checks individual Bitcoin-alphabet tokens of 8–1024 characters. When the four-byte checksum verifies, it strips the checksum before following the next encoding layer.
 
 ## Optional setup on Linux
 
-Review and run `./install-tools.sh` to install basic `file`, binutils and ExifTool packages on Ubuntu/Debian or Fedora. It uses sudo and your package manager. You can instead install them yourself:
+Review and run `./install-tools.sh` to install the file identification, PDF extraction and OCR tools on Ubuntu/Debian or Fedora. It uses sudo and your package manager. You can instead install them yourself:
 
 ```bash
 # Ubuntu / Debian
 sudo apt-get update
-sudo apt-get install file binutils libimage-exiftool-perl poppler-utils openssl
+sudo apt-get install file binutils libimage-exiftool-perl poppler-utils openssl tesseract-ocr tesseract-ocr-eng python3-pil
 
 # Fedora
-sudo dnf install file binutils perl-Image-ExifTool poppler-utils openssl
+sudo dnf install file binutils perl-Image-ExifTool poppler-utils openssl tesseract tesseract-langpack-eng python3-pillow
 ```
+
+If you run the workbench in a virtual environment, install Pillow there with `python -m pip install ".[ocr]"`. OCR uses the local Tesseract executable and its English language data. It reads images up to 12 megapixels and processes up to eight image members per upload within the external-tool time budget. Read the extracted text in the report when a character looks ambiguous.
 
 For Python companion libraries and ROPgadget, use a virtual environment:
 
@@ -132,12 +135,12 @@ CLI RSA integers accept decimal or `0x` hexadecimal. `--p` or `--q` supplies a k
 ## Find flags in a challenge file
 
 Drop one file into the dashboard and click **Analyze file**. **All checks** is the default.
-**Try sample ZIP** runs a built-in example with a nested flag. Each section keeps the same file
+**Try sample ZIP** scans five archive members. It recovers `flag{follow_the_file}` through Base64 and gzip, and `flag{nested_member}` through Base58Check and Base64. With OCR enabled, it also reads a third candidate from the pixels of `nested.zip → poster.dat`. Each section keeps the same file
 and flag search, focuses its evidence panel, and chooses relevant installed adapters automatically when **Optional external tools** is checked. Tool output is also searched for layered flags. The built-in workflow runs with Python alone. The report shows how the uploaded file type was detected. ZIP and TAR entries also show their detected formats, including source types where the extension supports the label. When Poppler tools are enabled and installed, up to eight PDF members are sent to the local text extractor and the recovered text is scanned for layered flags.
 
 | Section | Built-in evidence | Optional tools |
 | --- | --- | --- |
-| Forensics | File signatures, hashes, ZIP/TAR/gzip/XZ/bzip2 layers, PNG text and common pixel bit streams | file, ExifTool, Poppler, Binwalk, zsteg, tshark |
+| Forensics | File signatures, hashes, ZIP/TAR/gzip/XZ/bzip2 layers, PNG text and common pixel bit streams | file, ExifTool, Poppler, Tesseract, Binwalk, zsteg, tshark |
 | Reverse engineering | ELF/PE headers and readable strings | file, readelf, objdump, nm, strings, rabin2 |
 | Crypto & decoding | Layered encodings and common text transformations | OpenSSL for PEM public-key metadata |
 
@@ -210,8 +213,6 @@ python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/ui_smoke.py
 ```
-
-Development validation: 41 core tests passed, and a compiled ELF demo was inspected successfully with file, readelf, objdump, and nm. The optional browser smoke test could not run in the development environment because its Chromium binary was unavailable; it is provided for local verification. The Ghidra, radare2, Binwalk, zsteg, RsaCtfTool, ROPgadget and tshark adapters require verification against your installed versions.
 
 The core suite covers known-answer crypto/RSA cases, nested encodings, XOR, file flags, synthetic ELF headers, ZIP metadata, a real file-tool invocation, process timeout, HTTP authorization, malformed uploads and invalid inputs. The browser smoke script checks the sample ZIP, report download, workload file upload, plain-text rendering, and mobile width.
 

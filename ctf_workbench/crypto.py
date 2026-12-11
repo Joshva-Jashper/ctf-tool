@@ -8,6 +8,9 @@ import math
 import re
 import urllib.parse
 
+from ._vendor import base58
+
+BASE58_TOKEN = re.compile(rb'[' + base58.BITCOIN_ALPHABET + rb']{8,1024}')
 FLAG_BODY = rb'\{[\x20-\x7a\x7c\x7e]{1,200}\}'
 FLAG = re.compile(rb'[A-Za-z][A-Za-z0-9_]{1,31}' + FLAG_BODY)
 MAX_TEXT = 8192
@@ -45,6 +48,12 @@ def structured_transforms(data):
                     yield name, decoded
             except (ValueError, TypeError):
                 pass
+    token = data.strip()
+    if BASE58_TOKEN.fullmatch(token):
+        try:
+            yield 'base58check', base58.b58decode_check(token)
+        except ValueError:
+            yield 'base58', base58.b58decode(token)
     if len(compact) >= 2 and len(compact)%2 == 0 and re.fullmatch('[0-9a-fA-F]+', compact):
         yield 'hex', bytes.fromhex(compact)
     if len(compact) >= 8 and len(compact)%8 == 0 and set(compact) <= {'0', '1'}:
@@ -127,7 +136,7 @@ def auto_crypto(text, depth=3):
     for n,name in [(32,'MD5-sized'),(40,'SHA-1-sized'),(64,'SHA-256-sized'),(128,'SHA-512-sized')]:
         if len(compact) == n and re.fullmatch('[0-9a-fA-F]+',compact):
             hints.append(f'{name} hex value; length alone cannot identify a hash algorithm')
-    return {'checks':['base64/base64url/base32','hex/binary/decimal bytes','URL/HTML/hex escapes','Morse','ROT1–25/ROT47/reversal','single-byte XOR'], 'states_checked':len(seen),'depth':depth,'xor_prefix_limit':4096,'flag_candidates':list(unique.values())[:100],'hints':hints,'candidates':candidates[:30], 'limitations':'Bounded heuristic search; does not break secure encryption. Flag patterns can produce false positives.'}
+    return {'checks':['base64/base64url/base32','base58/base58check','hex/binary/decimal bytes','URL/HTML/hex escapes','Morse','ROT1–25/ROT47/reversal','single-byte XOR'], 'states_checked':len(seen),'depth':depth,'xor_prefix_limit':4096,'flag_candidates':list(unique.values())[:100],'hints':hints,'candidates':candidates[:30], 'limitations':'Bounded heuristic search; does not break secure encryption. Flag patterns can produce false positives.'}
 
 def xor_bytes(data, key):
     if not key:

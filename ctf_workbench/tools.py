@@ -16,6 +16,7 @@ TOOLS = {
  'readelf': ('readelf',['-W','-h','-l','-S','-s','-d'],'https://sourceware.org/binutils/','ELF headers, sections, symbols, imports'),
  'objdump': ('objdump',['-d'],'https://sourceware.org/binutils/','Disassembly'),
  'strings': ('strings', ['-a', '-t', 'd'], 'https://sourceware.org/binutils/', 'Printable strings with byte offsets'),
+ 'tesseract': ('tesseract', [], 'https://github.com/tesseract-ocr/tesseract', 'Read text in PNG and JPEG pixels (requires Pillow and English OCR data)'),
  'pdfinfo': ('pdfinfo', [], 'https://poppler.freedesktop.org/', 'PDF metadata and page information'),
  'pdftotext': ('pdftotext', ['-enc', 'UTF-8'], 'https://poppler.freedesktop.org/', 'Extract searchable PDF text'),
  'nm': ('nm',['-a'],'https://sourceware.org/binutils/','Symbols'),
@@ -44,8 +45,32 @@ def ghidra_executable():
     candidate=Path(home)/'support'/'analyzeHeadless'
     return str(candidate) if home and candidate.is_file() and os.access(candidate,os.X_OK) else None
 
+def tool_available(name):
+    return bool(shutil.which(TOOLS[name][0])) and (
+        name != 'tesseract' or importlib.util.find_spec('PIL') is not None
+    )
+
+
+def prepare_ocr_image(path, target):
+    from PIL import Image, ImageOps
+
+    try:
+        with Image.open(path, formats=('PNG', 'JPEG')) as image:
+            if image.width * image.height > 12_000_000:
+                raise ValueError('OCR image exceeds the 12 megapixel limit')
+            oriented = ImageOps.exif_transpose(image)
+            gray = oriented.convert('L')
+            if 'A' in oriented.getbands() or 'transparency' in oriented.info:
+                background = Image.new('L', gray.size, 255)
+                background.paste(gray, mask=oriented.convert('RGBA').getchannel('A'))
+                gray = background
+            gray.save(target, format='PPM')
+    except (Image.DecompressionBombError, OSError, SyntaxError) as exc:
+        raise ValueError(f'Cannot read image for OCR: {exc}') from exc
+
+
 def doctor():
-    items=[{'name':k,'available':bool(shutil.which(v[0])),'executable':shutil.which(v[0]),'url':v[2],'purpose':v[3]} for k,v in TOOLS.items()]
+    items=[{'name':k,'available':tool_available(k),'executable':shutil.which(v[0]),'url':v[2],'purpose':v[3]} for k,v in TOOLS.items()]
     items.append({'name':'ghidra','available':bool(ghidra_executable()),'executable':ghidra_executable(),'url':REFERENCES[-1]['url'],'purpose':'Headless decompiler; requires Java and GHIDRA_HOME'})
     return {'tools':items,'libraries':{k:importlib.util.find_spec(k) is not None for k in ('pwn','angr','elftools','Crypto')},'companions':REFERENCES}
 
@@ -70,7 +95,16 @@ def run_tool(name,path,timeout=25):
             binary,args,url,purpose=TOOLS[name];executable=shutil.which(binary)
             if not executable:return {'tool':name,'status':'missing','url':url}
             argv=[executable,*args,str(path)]
-            if name == 'pdftotext':
+            if name == 'tesseract':
+                if importlib.util.find_spec('PIL') is None:
+                    return {'tool': name, 'status': 'missing', 'error': 'Install Pillow to enable OCR'}
+                raster = Path(temp) / 'image.pgm'
+                try:
+                    prepare_ocr_image(path, raster)
+                except (ValueError, ImportError) as exc:
+                    return {'tool': name, 'status': 'skipped', 'error': str(exc)}
+                argv = [executable, str(raster), 'stdout', '-l', 'eng', '--psm', '6']
+            elif name == 'pdftotext':
                 argv.append('-')  # Send extracted text to captured stdout.
         else:raise ValueError('Unknown tool name')
         started=time.monotonic();status='ok';returncode=None
@@ -104,7 +138,7 @@ def recommended_tools(data):
 
 
 WORKLOADS = {
-    'forensics': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark', 'pdfinfo', 'pdftotext'),
+    'forensics': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark', 'pdfinfo', 'pdftotext', 'tesseract'),
     'reverse': ('file', 'readelf', 'objdump', 'nm', 'strings', 'rabin2'),
     'crypto': ('openssl',),
 }
@@ -118,6 +152,8 @@ def matching_workload_tools(data, workload):
     if data.startswith(b'MZ'):
         matching.extend(('objdump', 'nm'))
     kind = identify_format(data)['type']
+    if kind in ('PNG', 'JPEG'):
+        matching.insert(0, 'tesseract')
     if kind == 'PDF':
         matching.extend(('pdfinfo', 'pdftotext'))
     if kind in ('PCAP', 'PCAPNG'):

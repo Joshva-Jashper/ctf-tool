@@ -5,12 +5,11 @@ import math
 from pathlib import Path
 import re
 import struct
-import shutil
 from tempfile import TemporaryDirectory
 from time import monotonic
 from .file_flags import FileFlagSearch, WIDE_STRINGS
 from .formats import SIGNATURES, identify_format
-from .tools import TOOLS, WORKLOADS, matching_workload_tools, run_tool
+from .tools import WORKLOADS, matching_workload_tools, run_tool, tool_available
 
 MAX_FILE=16*1024*1024
 STRING_PREVIEW = 512
@@ -96,7 +95,7 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
     missing = []
     if external == 'auto':
         matched = matching_workload_tools(data, workload or 'all')
-        missing = [name for name in matched if not shutil.which(TOOLS[name][0])]
+        missing = [name for name in matched if not tool_available(name)]
         selected = [name for name in matched if name not in missing]
     else:
         selected = external
@@ -125,15 +124,19 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
 
     for name in selected:
         scan_tool(name, path)
-    if external == 'auto' and workload in (None, 'all', 'forensics') and search.pdf_members:
-        if shutil.which(TOOLS['pdftotext'][0]):
-            with TemporaryDirectory(prefix='ctf-pdf-') as directory:
-                member_file = Path(directory) / 'member.pdf'
-                for member_path, content, depth in search.pdf_members:
+    if external == 'auto' and workload in (None, 'all', 'forensics'):
+        for name, members in search.extractor_members.items():
+            if not members:
+                continue
+            if not tool_available(name):
+                if name not in missing:
+                    missing.append(name)
+                continue
+            with TemporaryDirectory(prefix='ctf-member-') as directory:
+                member_file = Path(directory) / 'input'
+                for member_path, content, depth in members:
                     member_file.write_bytes(content)
-                    scan_tool('pdftotext', member_file, member_path, depth)
-        elif 'pdftotext' not in missing:
-            missing.append('pdftotext')
+                    scan_tool(name, member_file, member_path, depth)
     if search.pending:
         search.run(decode)
     hits, search_coverage = search.report(decode)

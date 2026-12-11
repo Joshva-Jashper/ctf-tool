@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import json
 import lzma
+import re
 from pathlib import Path
 import struct
 import tarfile
@@ -16,9 +17,9 @@ import zipfile
 import zlib
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
-from ctf_workbench.crypto import auto_crypto, rsa_triage, vigenere, xor_bytes, hash_lookup, root, wiener, probable_prime
+from ctf_workbench.crypto import structured_transforms, auto_crypto, rsa_triage, vigenere, xor_bytes, hash_lookup, root, wiener, probable_prime
 from ctf_workbench.analysis import inspect_file, elf_headers
-from ctf_workbench.tools import run_tool
+from ctf_workbench.tools import run_tool, tool_available
 from ctf_workbench.server import make_handler
 
 class CryptoTests(unittest.TestCase):
@@ -30,6 +31,20 @@ class CryptoTests(unittest.TestCase):
         self.assertEqual(next(x for x in r['flag_candidates'] if x['flag']=='flag{layered}')['path'],['base64','base64'])
     def test_hex(self):self.assertFlag(b'CTF{hex_test}'.hex(),'CTF{hex_test}')
     def test_base32(self):self.assertFlag(base64.b32encode(b'flag{base32}').decode(),'flag{base32}')
+    def test_base58_known_vectors_and_checksum(self):
+        plain = '5FPzvDxd8k4wqTrLJjzJTye9z'
+        checked = 'vwm8z6qLvjhZPLpB2wm7GFMGAgeqpjRRV5EidQ'
+        for value, flag, path in (
+            (plain, 'flag{base58_input}', ['base58']),
+            (checked, 'flag{checked_zip}', ['base58check', 'base64']),
+        ):
+            with self.subTest(value=value):
+                self.assertIn({'flag': flag, 'path': path}, auto_crypto(value)['flag_candidates'])
+        invalid = (checked[:-1] + 'R').encode()
+        self.assertNotIn('base58check', dict(structured_transforms(invalid)))
+        for token in (b'I0OInvalid', b'2' * 1025):
+            self.assertFalse({'base58', 'base58check'} & dict(structured_transforms(token)).keys())
+
     def test_binary(self):self.assertFlag(''.join(f'{x:08b}' for x in b'flag{binary}'),'flag{binary}')
     def test_url(self):self.assertFlag('flag%7Burl%7D','flag{url}')
     def test_caesar(self):self.assertFlag('synt{ebg13}','flag{rot13}')
@@ -215,7 +230,7 @@ class FileTests(unittest.TestCase):
                 self.assertEqual(path.read_bytes(), b'%PDF-1.5 fake document')
                 return {'tool': name, 'status': 'ok', 'output': clue}
             return {'tool': name, 'status': 'ok', 'output': ''}
-        with patch('ctf_workbench.analysis.shutil.which', return_value='/installed'), patch(
+        with patch('ctf_workbench.analysis.tool_available', return_value=True), patch(
             'ctf_workbench.analysis.run_tool', side_effect=test_adapter,
         ):
             report = self.analyze_bytes(stream.getvalue(), external='auto', workload='forensics')
@@ -272,6 +287,16 @@ class FileTests(unittest.TestCase):
             p=Path(d)/'x.zip'
             with zipfile.ZipFile(p,'w') as z:z.writestr('note.txt','hello')
             self.assertEqual(inspect_file(p)['archive']['entry_count'],1)
+    @unittest.skipUnless(tool_available('tesseract'), 'Tesseract and Pillow required')
+    def test_ocr_skips_nonimages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'looks-like-an-image.png'
+            path.write_bytes(b'clue.txt')
+            with patch('ctf_workbench.tools.subprocess.Popen') as start:
+                result = run_tool('tesseract', path)
+            self.assertEqual(result['status'], 'skipped')
+            start.assert_not_called()
+
     def test_missing_tool(self):
         with tempfile.NamedTemporaryFile() as f,patch('ctf_workbench.tools.shutil.which',return_value=None):self.assertEqual(run_tool('file',f.name)['status'],'missing')
     def test_tool_allowlist(self):
@@ -320,6 +345,34 @@ class ServerTests(unittest.TestCase):
             self.assertIn(b'flag{plain_url}', response.read())
         finally:
             connection.close()
+
+    def analyze_dashboard_sample(self, use_ocr):
+        status, page = self.request('/')
+        self.assertEqual(status, 200)
+        blob = re.search(rb"const demo = '([^']+)'", page)[1].decode()
+        with patch('ctf_workbench.analysis.tool_available', side_effect=lambda name: use_ocr and name == 'tesseract'):
+            status, body = self.request('/api/analyze', {
+                'name': 'sample.zip', 'data': blob, 'workload': 'all', 'auto_tools': use_ocr,
+            })
+        self.assertEqual(status, 200)
+        return json.loads(body)
+
+    def test_sample_upload_follows_checked_encoding_in_nested_zip(self):
+        report = self.analyze_dashboard_sample(use_ocr=False)
+        hits = {entry['flag']: entry for entry in report['flag_candidates']}
+        self.assertEqual(hits['flag{nested_member}']['path'], [
+            'ZIP member nested.zip', 'ZIP member bonus.txt', 'base58check', 'base64',
+        ])
+        self.assertIn('flag{follow_the_file}', hits)
+        self.assertNotIn('CTF{PIXELS}', hits)
+        self.assertEqual(report['coverage']['zip_members_scanned'], 5)
+
+    @unittest.skipUnless(tool_available('tesseract'), 'Tesseract and Pillow required')
+    def test_sample_upload_reads_pixels_in_extensionless_image(self):
+        report = self.analyze_dashboard_sample(use_ocr=True)
+        hit = next(entry for entry in report['flag_candidates'] if entry['flag'] == 'CTF{PIXELS}')
+        self.assertEqual(hit['source'], 'tool tesseract')
+        self.assertEqual(hit['path'], ['ZIP member nested.zip', 'ZIP member poster.dat'])
 
     def test_session_bootstrap_rejects_cross_origin_requests(self):
         for headers in ({}, {'X-CTF-Workbench': '1', 'Origin': 'https://example.org'},
