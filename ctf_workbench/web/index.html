@@ -101,7 +101,7 @@ pre{max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;b
       <label class="check"><input id="autotools" type="checkbox" checked> Run installed tools that match the file</label>
     </details>
     <div class="actions">
-      <button class="primary" id="inspect" disabled>Analyze file</button>
+      <button class="primary" id="inspect">Analyze file</button>
       <button id="example">Try sample ZIP</button>
     </div>
   </section>
@@ -127,32 +127,50 @@ const descriptions = {
   crypto: 'Follow supported encodings and simple transformations to recover candidate flags.',
 };
 const workloadNames = {all: 'All checks', forensics: 'Forensics', reverse: 'Reverse engineering', crypto: 'Crypto & decoding'};
-const demo = 'UEsDBBQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAY2x1ZS50eHTzMCn2dIQAZ0eDMp/g0MqykOKygMrk7LKsSn2vYE/DgEqLCq+iwFBHH+Oy/KigUJBaWwBQSwECFAMUAAAACAAAACEA8uzqejMAAAA4AAAACAAAAAAAAAAAAAAAgAEAAAAAY2x1ZS50eHRQSwUGAAAAAAEAAQA2AAAAWQAAAAAA';
-let token = new URLSearchParams(location.hash.slice(1)).get('token') || sessionStorage.getItem('ctf-token') || '';
-if (token) sessionStorage.setItem('ctf-token', token);
+const demo = 'UEsDBBQAAAAIAAAAIQDT3ML2FAAAABQAAAAKAAAAcmVhZG1lLnR4dAspqlQoyUhVyAcSRQppmTmpxXoAUEsDBBQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAY2x1ZS50eHTzMCn2dIQAZ0eDMp/g0MqykOKygMrk7LKsSn2vYE/DgEqLCq+iwFBHH+Oy/KigUJBaWwBQSwMEFAAAAAgAAAAhAPgqQqhfAAAAkgAAAAoAAABuZXN0ZWQuemlwC/BmZhFhYGDgAGJFho22jw/IAVkyQMwJxEn5eaXFeiUVJd2n1p7oMNLT7O36YNzBxe/lzcWv3XmGd7UP95atrAwB3oxMIsy4jYGBBkYGZEMDvFnZQAKMQGgOpF3BigBQSwECFAMUAAAACAAAACEA09zC9hQAAAAUAAAACgAAAAAAAAAAAAAAgAEAAAAAcmVhZG1lLnR4dFBLAQIUAxQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAAAAAAAAAAACAATwAAABjbHVlLnR4dFBLAQIUAxQAAAAIAAAAIQD4KkKoXwAAAJIAAAAKAAAAAAAAAAAAAACAAZUAAABuZXN0ZWQuemlwUEsFBgAAAAADAAMApgAAABwBAAAAAA==';
+let token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+try {
+  if (token) sessionStorage.setItem('ctf-token', token);
+  else token = sessionStorage.getItem('ctf-token') || '';
+} catch {
+  // Browser privacy settings may block storage. Use the URL token for this page.
+}
 history.replaceState(null, '', location.pathname);
 
 let workload = 'all';
 let file = null;
 let inventory = null;
-let sessionReady = false;
 let connecting = false;
 let report = null;
 let running = false;
 
 async function api(path, data) {
-  const response = await fetch('/api/' + path, {
-    method: data === undefined ? 'GET' : 'POST',
-    headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
-    body: data === undefined ? undefined : JSON.stringify(data),
-  });
-  const value = await response.json();
-  if (!response.ok) {
-    const error = Error(value.error || response.statusText);
-    error.code = value.code;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), data === undefined ? 8000 : 120000);
+  try {
+    const response = await fetch('/api/' + path, {
+      method: data === undefined ? 'GET' : 'POST',
+      headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+      body: data === undefined ? undefined : JSON.stringify(data),
+      signal: controller.signal,
+    });
+    if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
+      throw Error('The server returned an unexpected response. Open the latest startup URL.');
+    }
+    const value = await response.json();
+    if (!response.ok) {
+      const error = Error(value.error || response.statusText);
+      error.code = value.code;
+      throw error;
+    }
+    return value;
+  } catch (error) {
+    if (error.name === 'AbortError') throw Error('The workbench did not respond in time. Check the terminal and retry.');
+    if (error instanceof TypeError) throw Error('Could not reach the workbench server. Check the terminal and retry.');
     throw error;
+  } finally {
+    clearTimeout(timeout);
   }
-  return value;
 }
 function add(parent, tag, text, className) {
   const element = document.createElement(tag);
@@ -177,8 +195,8 @@ function updateWorkload() {
 function syncControls() {
   $('sample').disabled = running;
   $('flag-prefix').disabled = running;
-  $('inspect').disabled = !file || running || !sessionReady;
-  $('example').disabled = running || !sessionReady;
+  $('inspect').disabled = running;
+  $('example').disabled = running;
   $('connect').disabled = connecting;
   document.querySelectorAll('.tab').forEach(tab => tab.disabled = running);
   updateWorkload();
@@ -258,6 +276,16 @@ function showResult(data) {
   }
   if (!data.flag_candidates.length) add($('flags'), 'p', 'No flag candidate found in the checks that ran.', 'muted');
   $('coverage').replaceChildren();
+  const members = data.coverage.zip_members || [];
+  if (members.length) {
+    const details = add($('coverage'), 'details');
+    details.open = true;
+    add(details, 'summary', 'ZIP members · ' + data.coverage.zip_members_scanned + ' scanned');
+    const list = add(details, 'ul');
+    for (const member of members) {
+      add(list, 'li', member.path.join(' → ') + ' · ' + member.status);
+    }
+  }
   const missing = data.coverage.external_checks_missing || [];
   if (missing.length) add($('coverage'), 'p', 'Matching tools missing from PATH: ' + missing.join(', '), 'notice');
   const limits = data.coverage.flag_search_limits_reached;
@@ -284,7 +312,11 @@ function encodeFile(input) {
   });
 }
 async function analyze() {
-  if (!file || running || !sessionReady) return;
+  if (running) return;
+  if (!file) {
+    $('status').textContent = 'Choose a file or click Try sample ZIP.';
+    return;
+  }
   const runTools = $('autotools').checked;
   running = true;
   syncControls();
@@ -336,7 +368,6 @@ $('download').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 function showReconnect(message) {
-  sessionReady = false;
   inventory = null;
   $('session-message').textContent = message;
   $('reconnect').hidden = false;
@@ -347,9 +378,8 @@ async function checkSession() {
   syncControls();
   try {
     inventory = await api('doctor');
-    sessionReady = true;
     $('reconnect').hidden = true;
-    $('status').textContent = file ? 'Ready to analyze ' + file.name + '.' : 'Choose a file to begin.';
+    if (!running && !report) $('status').textContent = file ? 'Ready to analyze ' + file.name + '.' : 'Choose a file to begin.';
   } catch (error) {
     showReconnect(error.code === 'session_token' ? error.message : 'Could not reach the workbench. Check the server and retry.');
   } finally {
@@ -364,7 +394,7 @@ $('reconnect').onsubmit = event => {
     const suppliedToken = new URLSearchParams(url.hash.slice(1)).get('token');
     if (url.origin !== location.origin || !suppliedToken) throw Error();
     token = suppliedToken;
-    sessionStorage.setItem('ctf-token', token);
+    try { sessionStorage.setItem('ctf-token', token); } catch {}
     $('startup-url').value = '';
     checkSession();
   } catch {

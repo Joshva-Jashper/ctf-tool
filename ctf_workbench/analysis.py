@@ -7,7 +7,7 @@ import re
 import struct
 import shutil
 from time import monotonic
-from .file_flags import FileFlagSearch, WIDE_STRINGS
+from .file_flags import BZIP2_MAGIC, XZ_MAGIC, FileFlagSearch, WIDE_STRINGS
 from .tools import TOOLS, WORKLOADS, matching_workload_tools, recommended_tools, run_tool
 
 MAX_FILE=16*1024*1024
@@ -70,6 +70,10 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
     with path.open('rb') as f:data=f.read(MAX_FILE+1)
     if len(data)>MAX_FILE:raise ValueError('Maximum file size is 16 MiB')
     kind=next((name for sig,name in SIGNATURES if data.startswith(sig)),'unknown / text / raw data')
+    if data.startswith(XZ_MAGIC):
+        kind = 'XZ'
+    elif data.startswith(BZIP2_MAGIC) and b'1' <= data[3:4] <= b'9':
+        kind = 'bzip2'
     if data[257:262] == b'ustar':
         kind = 'TAR'
     pe = pe_headers(data)
@@ -135,7 +139,7 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
             'file_type': kind, 'sha256': hashlib.sha256(data).hexdigest(),
             'embedded_signatures': embedded,
             'containers_scanned': sum(search_coverage[key] for key in (
-                'zip_members_scanned', 'tar_members_scanned', 'gzip_streams_scanned',
+                'zip_members_scanned', 'tar_members_scanned', 'gzip_streams_scanned', 'xz_bzip2_streams_scanned',
             )),
             'png_text_chunks': search_coverage['png_text_chunks_scanned'],
             'png_pixel_streams': search_coverage['png_pixel_streams_scanned'],

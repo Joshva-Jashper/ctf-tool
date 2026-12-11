@@ -1,9 +1,11 @@
 """Bounded flag search over local file bytes, in-memory containers and text."""
 
+import bz2
 from collections import deque
 from dataclasses import dataclass
 import hashlib
 from io import BytesIO
+import lzma
 import re
 import string
 import tarfile
@@ -17,6 +19,8 @@ MAX_DEPTH = 5
 MAX_STATES = 256
 MAX_SOURCES = 512
 MAX_MEMBERS = 32
+MAX_ZIP_FILES = 128
+MAX_ZIP_REPORT = 200
 MAX_MEMBER_BYTES = 2 * 1024 * 1024
 MAX_EXPANDED_BYTES = 8 * 1024 * 1024
 MAX_CANDIDATES = 100
@@ -25,6 +29,8 @@ MAX_GUESSES = 128
 MAX_PNG_FILES = 8
 ZIP_METHODS = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}
 GZIP_MAGIC = b'\x1f\x8b\x08'
+XZ_MAGIC = b'\xfd7zXZ\x00'
+BZIP2_MAGIC = b'BZh'
 WIDE_STRINGS = (
     ('UTF-16LE', re.compile(rb'[\x20-\x7e]\x00(?:[\x20-\x7e]\x00){3,}')),
     ('UTF-16BE', re.compile(rb'\x00[\x20-\x7e](?:\x00[\x20-\x7e]){3,}')),
@@ -47,7 +53,7 @@ XOR_TABLES = [bytes(n ^ key for n in range(256)) for key in range(1, 256)]
 
 
 def evidence_rank(path):
-    return sum(step.startswith(('ZIP member ', 'TAR member ', 'gzip at byte ', 'PNG ')) for step in path)
+    return sum(step.startswith(('ZIP member ', 'TAR member ', 'gzip at byte ', 'XZ stream', 'bzip2 stream', 'PNG ')) for step in path)
 
 
 @dataclass
@@ -76,6 +82,7 @@ class FileFlagSearch:
         self.archive = None
         self.archive_members = 0
         self.members_checked = 0
+        self.zip_member_report = []
         self.members_skipped = 0
         self.tar_members_checked = 0
         self.tar_members_scanned = 0
@@ -86,6 +93,7 @@ class FileFlagSearch:
         }
         self.gzip_streams = 0
         self.gzip_scanned = 0
+        self.compressed_scanned = 0
         self.expanded_bytes = 0
         self.guesses = 0
         self.states_scanned = 0
@@ -147,38 +155,52 @@ class FileFlagSearch:
                         'note': 'See coverage for member scan totals.',
                     }
                 if not decode:
-                    return
+                    return True
                 for item in entries:
-                    if self.members_checked >= MAX_MEMBERS:
-                        self.limits.add('ZIP member count')
-                        break
-                    self.members_checked += 1
-                    if item.is_dir() or item.flag_bits & 1 or item.compress_type not in ZIP_METHODS:
-                        self.members_skipped += 1
-                        continue
-                    limit = min(MAX_MEMBER_BYTES, MAX_EXPANDED_BYTES - self.expanded_bytes)
-                    if item.file_size > limit:
-                        self.limits.add('ZIP member or derived bytes')
-                        self.members_skipped += 1
-                        continue
-                    try:
-                        with archive.open(item) as member:
-                            content = member.read(limit + 1)
-                    except (zipfile.BadZipFile, OSError, EOFError, RuntimeError, ValueError, zlib.error):
-                        self.members_skipped += 1
-                        continue
-                    if len(content) > limit:
-                        self.limits.add('ZIP member or derived bytes')
-                        self.members_skipped += 1
-                        continue
-                    self.archive_members += 1
-                    self.expanded_bytes += len(content)
                     path = (*payload.path, f'ZIP member {item.filename}')
-                    self.collect(content, path)
-                    self.enqueue(content, path, payload.depth + 1, charge=False)
+                    status = self.scan_zip_member(archive, item, path, payload.depth + 1)
+                    if len(self.zip_member_report) < MAX_ZIP_REPORT:
+                        self.zip_member_report.append({'path': list(path), 'status': status})
+                return True
         except (zipfile.BadZipFile, OSError, UnicodeError, ValueError, NotImplementedError) as exc:
             if not payload.path:
                 self.archive = {'error': str(exc)}
+            return False
+
+    def scan_zip_member(self, archive, item, path, depth):
+        if item.is_dir():
+            return 'directory'
+        if item.flag_bits & 1:
+            self.members_skipped += 1
+            return 'encrypted'
+        if item.compress_type not in ZIP_METHODS:
+            self.members_skipped += 1
+            return 'unsupported compression'
+        if self.members_checked >= MAX_ZIP_FILES:
+            self.limits.add('ZIP file count')
+            self.members_skipped += 1
+            return 'file limit reached'
+        limit = self.member_limit()
+        if item.file_size > limit:
+            self.limits.add('ZIP member or derived bytes')
+            self.members_skipped += 1
+            return 'size limit reached'
+        self.members_checked += 1
+        try:
+            with archive.open(item) as member:
+                content = member.read(limit + 1)
+        except (zipfile.BadZipFile, OSError, EOFError, RuntimeError, ValueError, zlib.error):
+            self.members_skipped += 1
+            return 'unreadable'
+        if len(content) > limit:
+            self.limits.add('ZIP member or derived bytes')
+            self.members_skipped += 1
+            return 'size limit reached'
+        self.archive_members += 1
+        self.expanded_bytes += len(content)
+        self.collect(content, path)
+        self.enqueue(content, path, depth, charge=False)
+        return 'scanned'
 
     def tar_members(self, payload):
         if payload.data[257:262] != b'ustar':
@@ -268,6 +290,37 @@ class FileFlagSearch:
                 pass
             offset = payload.data.find(GZIP_MAGIC, offset + len(GZIP_MAGIC))
 
+    def compressed_stream(self, payload):
+        data = payload.data
+        if data.startswith(XZ_MAGIC):
+            decoder = lzma.LZMADecompressor(format=lzma.FORMAT_XZ, memlimit=32 * 1024 * 1024)
+            label = 'XZ stream'
+        elif data.startswith(BZIP2_MAGIC) and b'1' <= data[3:4] <= b'9':
+            decoder = bz2.BZ2Decompressor()
+            label = 'bzip2 stream'
+        else:
+            return
+        if self.compressed_scanned >= MAX_GZIP_STREAMS:
+            self.limits.add('XZ/bzip2 stream count')
+            return
+        try:
+            limit = self.member_limit()
+            decoded = decoder.decompress(data, max_length=limit + 1)
+        except (OSError, lzma.LZMAError, EOFError):
+            self.limits.add('unreadable XZ/bzip2 stream')
+            return
+        self.expanded_bytes += min(len(decoded), limit)
+        if len(decoded) > limit:
+            self.limits.add('XZ/bzip2 stream or derived bytes')
+            return
+        if not decoder.eof:
+            self.limits.add('incomplete XZ/bzip2 stream')
+            return
+        self.compressed_scanned += 1
+        path = (*payload.path, label)
+        self.collect(decoded, path)
+        self.enqueue(decoded, path, payload.depth + 1, charge=False)
+
     def guess(self, data, path):
         if len(data) < 5:
             return
@@ -303,7 +356,7 @@ class FileFlagSearch:
             output_path = (*path, name)
             self.collect(output, output_path)
             if (not BINARY_BYTES.search(output) or GZIP_MAGIC in output or b'PK\x05\x06' in output
-                    or output.startswith(PNG_MAGIC) or output[257:262] == b'ustar'
+                    or output.startswith((PNG_MAGIC, XZ_MAGIC, BZIP2_MAGIC)) or output[257:262] == b'ustar'
                     or TEXT_SOURCES.search(output) or any(pattern.search(output) for _, pattern in WIDE_STRINGS)):
                 self.enqueue(output, output_path, depth + 1)
             else:
@@ -354,8 +407,9 @@ class FileFlagSearch:
                     self.collect(wide, wide_path)
                     if decode and depth < MAX_DEPTH and len(wide) <= MAX_TEXT:
                         self.decode_source(wide, wide_path, depth)
+            is_zip = False
             if not path or payload.whole and decode and depth < MAX_DEPTH:
-                self.zip_members(payload, decode)
+                is_zip = self.zip_members(payload, decode)
             if not decode:
                 continue
             if depth >= MAX_DEPTH:
@@ -363,10 +417,12 @@ class FileFlagSearch:
                 continue
             if payload.whole:
                 self.gzip_members(payload)
+                self.compressed_stream(payload)
                 self.tar_members(payload)
                 self.inspect_png(payload)
                 self.guess(data[:4096], path)
-            self.scan_text(payload)
+            if not is_zip:
+                self.scan_text(payload)
 
     def report(self, decode):
         # Put recognized event prefixes first without hiding other literal matches.
@@ -377,7 +433,9 @@ class FileFlagSearch:
             'flag_search_states': self.states_scanned,
             'layer_limit': MAX_DEPTH,
             'derived_byte_limit': MAX_EXPANDED_BYTES,
-            'zip_member_limit': MAX_MEMBERS,
+            'zip_member_limit': MAX_ZIP_FILES,
+            'zip_members': self.zip_member_report,
+            'zip_member_report_limit': MAX_ZIP_REPORT,
             'member_byte_limit': MAX_MEMBER_BYTES,
             'decode_source_limit': MAX_SOURCES,
             'decode_sources_checked': len(self.sources_seen),
@@ -385,6 +443,7 @@ class FileFlagSearch:
             'zip_members_scanned': self.archive_members,
             'zip_members_skipped': self.members_skipped,
             'gzip_streams_scanned': self.gzip_scanned,
+            'xz_bzip2_streams_scanned': self.compressed_scanned,
             'tar_members_scanned': self.tar_members_scanned,
             'tar_members_skipped': self.tar_members_skipped,
             **self.png_coverage,

@@ -1,9 +1,11 @@
 import base64
+import bz2
 import gzip
 from io import BytesIO
 import hashlib
 import http.client
 import json
+import lzma
 from pathlib import Path
 import struct
 import tarfile
@@ -178,6 +180,34 @@ class FileTests(unittest.TestCase):
         hit = next(item for item in report['flag_candidates'] if item['flag'] == 'flag{from_pdf_text}')
         self.assertEqual(hit['source'], 'tool pdftotext')
         self.assertEqual(hit['path'][-1], 'base64')
+
+    def test_zip_scans_more_than_32_files_and_reports_nested_members(self):
+        nested = BytesIO()
+        with zipfile.ZipFile(nested, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('clue.dat', base64.b64encode(b'flag{inner_file}'))
+        outer = BytesIO()
+        with zipfile.ZipFile(outer, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for number in range(40):
+                archive.writestr(f'folder-{number}/', b'')
+                archive.writestr(f'folder-{number}/notes.txt', f'Ordinary note number {number}')
+            archive.writestr('nested.zip', nested.getvalue())
+            archive.writestr('last.weird', base64.b64encode(b'flag{last_file}'))
+        report = self.analyze_bytes(outer.getvalue())
+        hits = {hit['flag']: hit['path'] for hit in report['flag_candidates']}
+        self.assertEqual(hits['flag{inner_file}'][:2], ['ZIP member nested.zip', 'ZIP member clue.dat'])
+        self.assertEqual(hits['flag{last_file}'][0], 'ZIP member last.weird')
+        members = report['coverage']['zip_members']
+        self.assertEqual(report['coverage']['zip_members_scanned'], 43)
+        self.assertEqual(sum(entry['status'] == 'directory' for entry in members), 40)
+        self.assertIn({'path': ['ZIP member nested.zip', 'ZIP member clue.dat'], 'status': 'scanned'}, members)
+
+    def test_xz_and_bzip2_streams(self):
+        clue = base64.b64encode(b'flag{compressed_text}')
+        for compress, label in ((lzma.compress, 'XZ stream'), (bz2.compress, 'bzip2 stream')):
+            with self.subTest(label=label):
+                report = self.analyze_bytes(compress(clue))
+                hit = next(hit for hit in report['flag_candidates'] if hit['flag'] == 'flag{compressed_text}')
+                self.assertEqual(hit['path'], [label, 'base64'])
 
     def test_reverse_workload_reads_pe_header(self):
         dos = bytearray(64)

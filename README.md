@@ -137,7 +137,7 @@ and flag search, focuses its evidence panel, and chooses relevant installed adap
 
 | Section | Built-in evidence | Optional tools |
 | --- | --- | --- |
-| Forensics | File signatures, hashes, ZIP/TAR/gzip layers, PNG text and common pixel bit streams | file, ExifTool, Poppler, Binwalk, zsteg, tshark |
+| Forensics | File signatures, hashes, ZIP/TAR/gzip/XZ/bzip2 layers, PNG text and common pixel bit streams | file, ExifTool, Poppler, Binwalk, zsteg, tshark |
 | Reverse engineering | ELF/PE headers and readable strings | file, readelf, objdump, nm, strings, rabin2 |
 | Crypto & decoding | Layered encodings and common text transformations | OpenSSL for PEM public-key metadata |
 
@@ -192,7 +192,7 @@ The angr example requires real addresses and a suitable input model; it is a sta
 - Embedded signatures are hints, not verified embedded files; up to 30 offsets per signature.
 - File search uses up to five layers, 256 states, and 512 distinct text sources. Speculative rotations, reversal of brace patterns, and XOR look for common flag prefixes or the supplied prefix. XOR checks use up to 4 KiB per source.
 - TAR scanning reads regular ustar members, skips links, and is capped at 32 member entries. PNG scanning checks up to eight files and reads tEXt, zTXt and iTXt chunks. Pixel analysis covers up to 262,144 pixels per file in supported non-interlaced 8-bit grayscale/RGB layouts, including alpha. It checks byte-aligned least-significant bits in row order.
-- ZIP metadata lists up to 200 entries. The scanner attempts up to 32 member entries and 16 gzip streams. It reads stored and Deflate ZIP members and standard gzip streams, with up to 2 MiB per member or stream and a shared budget of 8 MiB for derived data. Encrypted members and other ZIP compression methods are skipped. The JSON coverage section reports skips and reached limits.
+- ZIP metadata and per-member scan outcomes list up to 200 entries. The scanner attempts up to 128 supported ZIP files, 16 gzip streams, and 16 XZ or bzip2 streams. It reads stored and Deflate ZIP members and standard gzip streams, with up to 2 MiB per member or stream and a shared budget of 8 MiB for derived data. Directories, encrypted ZIP members, and unsupported ZIP compression methods receive explicit status labels. Unknown file extensions still receive raw and layered text checks. The JSON coverage section reports skips and reached limits.
 - RSA inputs are capped at 8192 bits; Fermat uses 20000 iterations. Small-factor and low-exponent searches have the limits stated in the report. Probable-prime checks are not formal primality proofs.
 - External-tool execution defaults to 25 seconds; CLI maximum is 180 seconds. Returned output is capped at 200000 bytes; a monitored 2 MiB output budget terminates an overly chatty tool. Temporary output can briefly overshoot between polls. On POSIX the process group is killed on timeout.
 - Dashboard runs at most two analysis jobs concurrently. The auto-tools option selects checks by magic bytes and overrides individual selections; uncheck it to select tools yourself.
