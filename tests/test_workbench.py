@@ -1,4 +1,6 @@
 import base64
+import gzip
+from io import BytesIO
 import hashlib
 import http.client
 import json
@@ -7,6 +9,7 @@ import struct
 import tempfile
 import threading
 import unittest
+import zipfile
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 from ctf_workbench.crypto import auto_crypto, rsa_triage, vigenere, xor_bytes, hash_lookup, root, wiener, probable_prime
@@ -62,13 +65,75 @@ class FileTests(unittest.TestCase):
             p=Path(d)/'sample';p.write_bytes(b'flag{raw}\n'+base64.b64encode(b'flag{encoded}')+b'\x00'+'flag{wide}'.encode('utf-16le'))
             found=[x['flag'] for x in inspect_file(p)['flag_candidates']]
             for flag in ('flag{raw}','flag{encoded}','flag{wide}'):self.assertIn(flag,found)
+    def analyze_bytes(self, content, **kwargs):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'challenge'
+            path.write_bytes(content)
+            return inspect_file(path, **kwargs)
+
+    def test_nested_zip_base64_and_gzip_evidence(self):
+        stream = BytesIO()
+        clue = base64.b64encode(gzip.compress(b'flag{nested_archive}'))
+        with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('../../clue.txt', b'encoded hint: ' + clue)
+        report = self.analyze_bytes(stream.getvalue())
+        hit = next(item for item in report['flag_candidates'] if item['flag'] == 'flag{nested_archive}')
+        self.assertEqual(hit['path'], [
+            'ZIP member ../../clue.txt', 'token at byte 14', 'base64', 'gzip at byte 0',
+        ])
+        self.assertEqual(hit['offset'], 0)
+        self.assertEqual(report['coverage']['zip_members_scanned'], 1)
+        self.assertEqual(report['coverage']['gzip_streams_scanned'], 1)
+
+    def test_exact_prefix_and_offset_after_decoy_strings(self):
+        clue = base64.b64encode(b'CampusCTF{late_hit}'.hex().encode())
+        content = b'\xff'.join(b'diagnostic%03d' % n for n in range(40))
+        report = self.analyze_bytes(content + b'\xff clue=' + clue, flag_prefix='CampusCTF')
+        self.assertEqual([hit['flag'] for hit in report['flag_candidates']], ['CampusCTF{late_hit}'])
+        self.assertEqual(report['flag_candidates'][0]['path'][-2:], ['base64', 'hex'])
+        self.assertEqual(self.analyze_bytes(b'campusctf{case}', flag_prefix='CampusCTF')['flag_candidates'], [])
+
+    def test_utf16be_and_embedded_gzip(self):
+        wide = 'CTF{wide_be}'.encode('utf-16be')
+        blob = b'\xff' + wide + b'\xff' + gzip.compress(b'flag{embedded}')
+        report = self.analyze_bytes(blob)
+        hits = {hit['flag']: hit for hit in report['flag_candidates']}
+        self.assertEqual(hits['CTF{wide_be}']['path'], ['UTF-16BE at byte 1'])
+        self.assertEqual(hits['flag{embedded}']['path'], [f'gzip at byte {len(wide) + 2}'])
+
+    def test_targeted_xor_after_hex(self):
+        clue = bytes(value ^ 42 for value in b'flag{xor_layer}').hex().encode()
+        report = self.analyze_bytes(clue)
+        hit = next(item for item in report['flag_candidates'] if item['flag'] == 'flag{xor_layer}')
+        self.assertEqual(hit['path'][-2:], ['hex', 'XOR 0x2a'])
+
+    def test_skip_oversized_and_unsupported_members(self):
+        stream = BytesIO()
+        with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('oversized.txt', b'A' * (2 * 1024 * 1024) + b'flag{too_large}')
+            archive.writestr('lzma.txt', b'text', compress_type=zipfile.ZIP_LZMA)
+            archive.writestr('small.txt', b'flag{small}')
+        report = self.analyze_bytes(stream.getvalue())
+        self.assertEqual([hit['flag'] for hit in report['flag_candidates']], ['flag{small}'])
+        self.assertEqual(report['coverage']['zip_members_skipped'], 2)
+        self.assertIn('ZIP member or derived bytes', report['coverage']['flag_search_limits_reached'])
+
+    def test_no_decode_keeps_raw_and_metadata(self):
+        stream = BytesIO()
+        with zipfile.ZipFile(stream, 'w', zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('clue.txt', b'flag{hidden}')
+            archive.comment = b'flag{visible}'
+        report = self.analyze_bytes(stream.getvalue(), decode=False)
+        self.assertEqual([hit['flag'] for hit in report['flag_candidates']], ['flag{visible}'])
+        self.assertFalse(report['coverage']['archive_members_scanned'])
+        self.assertEqual(report['archive']['entry_count'], 1)
+
     def test_elf_hardening(self):
         ident=b'\x7fELF'+bytes([2,1,1])+b'\0'*9
         header=struct.pack('<HHIQQQIHHHHHH',3,62,1,0x1000,64,0,0,64,56,2,64,0,0)
         ph=struct.pack('<IIQQQQQQ',0x6474e551,6,0,0,0,0,0,16)+struct.pack('<IIQQQQQQ',0x6474e552,4,0,0,0,0,0,16)
         r=elf_headers(ident+header+ph);self.assertEqual(r['bits'],64);self.assertIn('non-executable',r['NX_stack']);self.assertIn('present',r['RELRO'])
     def test_zip_list(self):
-        import zipfile
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'x.zip'
             with zipfile.ZipFile(p,'w') as z:z.writestr('note.txt','hello')
@@ -109,6 +174,18 @@ class ServerTests(unittest.TestCase):
         status,body=self.request('/api/crypto',{'text':base64.b64encode(b'flag{api}').decode()});self.assertEqual(status,200);self.assertIn(b'flag{api}',body)
     def test_file_api(self):
         status,body=self.request('/api/analyze',{'data':base64.b64encode(b'flag{upload}').decode(),'name':'../../sample.txt'});self.assertEqual(status,200);self.assertIn(b'flag{upload}',body)
+    def test_file_api_flag_prefix(self):
+        blob = b'flag{unrelated} ' + base64.b64encode(b'MyCTF{expected}')
+        status, body = self.request('/api/analyze', {
+            'data': base64.b64encode(blob).decode(), 'flag_prefix': 'MyCTF',
+        })
+        self.assertEqual(status, 200)
+        hits = json.loads(body)['flag_candidates']
+        self.assertEqual([hit['flag'] for hit in hits], ['MyCTF{expected}'])
+        self.assertEqual(hits[0]['path'][-1], 'base64')
+        status, _ = self.request('/api/analyze', {'data': 'YQ==', 'flag_prefix': '.*'})
+        self.assertEqual(status, 400)
+
     def test_invalid_base64(self):self.assertEqual(self.request('/api/analyze',{'data':'%%%','name':'x'})[0],400)
     def test_reject_unknown_tool(self):self.assertEqual(self.request('/api/analyze',{'data':'YQ==','tools':['sh']})[0],400)
     def test_rsa_bad_input(self):self.assertEqual(self.request('/api/rsa',{'n':'bad'})[0],400)

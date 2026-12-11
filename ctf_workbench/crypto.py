@@ -8,7 +8,8 @@ import math
 import re
 import urllib.parse
 
-FLAG = re.compile(rb'[A-Za-z][A-Za-z0-9_]{1,31}\{[\x20-\x7a\x7c\x7e]{1,200}\}')
+FLAG_BODY = rb'\{[\x20-\x7a\x7c\x7e]{1,200}\}'
+FLAG = re.compile(rb'[A-Za-z][A-Za-z0-9_]{1,31}' + FLAG_BODY)
 MAX_TEXT = 8192
 
 def flags(data):
@@ -31,7 +32,7 @@ def rot(text, n):
 
 MORSE = dict(zip('.- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----.'.split(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'))
 
-def transforms(data):
+def structured_transforms(data):
     text = data.decode('utf-8', 'replace').strip()
     compact = re.sub(r'\s+', '', text)
     if len(compact) >= 4:
@@ -63,7 +64,12 @@ def transforms(data):
             yield 'Morse', ' '.join(''.join(MORSE[x] for x in word.split()) for word in text.split('/')).encode()
         except KeyError:
             pass
+
+
+def transforms(data):
+    yield from structured_transforms(data)
     yield 'reverse', data[::-1]
+    text = data.decode('utf-8', 'replace').strip()
     if text.isascii():
         for n in range(1,26):
             yield f'ROT{n}', rot(text,n).encode()

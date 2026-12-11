@@ -10,7 +10,8 @@ def main():
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('doctor',help='Show installed tools and official source links')
     web=sub.add_parser('serve',help='Launch local dashboard');web.add_argument('--port',type=int,default=8765)
-    scan=sub.add_parser('analyze',help='Automatic static file triage');scan.add_argument('file');scan.add_argument('--tools',nargs='*',choices=list(TOOLS)+['ghidra'],default=[]);scan.add_argument('--no-decode',action='store_true');scan.add_argument('--auto-tools',action='store_true',help='Choose external checks by file type, reporting missing tools')
+    scan=sub.add_parser('analyze',help='Automatic static file triage');scan.add_argument('file');scan.add_argument('--tools',nargs='*',choices=list(TOOLS)+['ghidra'],default=[]);scan.add_argument('--no-decode',action='store_true',help='Skip decoding and member scans');scan.add_argument('--auto-tools',action='store_true',help='Choose external checks by file type, reporting missing tools')
+    scan.add_argument('--flag-prefix', help='Match this exact prefix before the opening brace')
     crypto=sub.add_parser('crypto',help='Layered automatic decoding');crypto.add_argument('text',nargs='?');crypto.add_argument('--file');crypto.add_argument('--depth',type=int,default=3)
     rsa=sub.add_parser('rsa',help='Weak textbook RSA checks')
     for key in ('n','e','c','p','q','other-n'):rsa.add_argument('--'+key,required=key=='n',default=65537 if key=='e' else None)
@@ -26,7 +27,9 @@ def main():
             from .server import serve
             serve(args.port);return
         if args.command=='doctor':result=doctor()
-        elif args.command=='analyze':result=inspect_file(args.file,'auto' if args.auto_tools else args.tools,not args.no_decode)
+        elif args.command=='analyze':
+            selected = 'auto' if args.auto_tools else args.tools
+            result = inspect_file(args.file, selected, not args.no_decode, flag_prefix=args.flag_prefix)
         elif args.command=='crypto':
             if args.file:
                 with open(args.file,encoding='utf-8') as f:text=f.read(32769)

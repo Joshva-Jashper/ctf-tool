@@ -24,7 +24,7 @@ No API key, account, package installation, or internet connection is required fo
 | Classical crypto | Caesar search and known-key Vigenère encryption/decryption | Candidate plaintext |
 | Weak RSA | Small factors below 10000, perfect-square modulus, shared prime with a second modulus, Wiener’s attack, Fermat’s close-factor search, ciphertext GCD, exact low-exponent root | Recovered factors, private exponent when applicable, plaintext candidates |
 | Hashes | MD5/SHA-1/SHA-256/SHA-512 length hints; local wordlist matching via CLI | Algorithm-qualified dictionary match, not general hash reversal |
-| File analysis | SHA-256, entropy, ASCII/UTF-16LE strings with offsets, signature offsets, ZIP entry metadata, encoded-string triage | Evidence and candidate flags |
+| File analysis | SHA-256, entropy, strings, signature offsets, layered decoding, ZIP member and embedded gzip scanning | Flag candidates with source, decoding path and offset |
 | ELF | Class, architecture ID, entry point, ELF type, GNU_STACK, GNU_RELRO | Protection hints; presence of a symbol or flag is not proof of vulnerability |
 | External tools | Type-based automatic selection, explicit selection, timeouts and output bounds | Per-tool status, command, exit code and captured output |
 | Reporting | Browser download or CLI `--out` | Reproducible JSON evidence |
@@ -126,6 +126,28 @@ python3 -m ctf_workbench hash YOUR_HASH --algorithm sha256 --wordlist words.txt
 
 CLI RSA integers accept decimal or `0x` hexadecimal. `--p` or `--q` supplies a known nontrivial factor. This is textbook two-prime RSA arithmetic: padded plaintext is not automatically unpadded, noninvertible exponents are reported, and composite factors do not trigger the two-prime totient formula.
 
+## Find flags in a challenge file
+
+Use **File & binary triage** in the dashboard or the CLI:
+
+```bash
+python -m ctf_workbench analyze challenge.zip --flag-prefix picoCTF --out report.json
+```
+
+The prefix is optional and matches case exactly. Omit it to find literal `prefix{...}` patterns.
+Use `--no-decode` for raw and UTF-16 flag matching and ZIP metadata. The built-in search works
+with no external tool selection.
+
+The scanner checks raw bytes and UTF-16LE/BE, looks for encoded tokens within text,
+and follows supported transformations across layers. For example, a result can trace
+`ZIP member notes.txt → token at byte 14 → Base64 → gzip at byte 0`. The candidate's final
+offset is measured within the resulting payload. ZIP members are read in memory.
+
+The search combines bounded recursive decoding, as illustrated by
+[CyberChef Magic](https://github.com/gchq/CyberChef/wiki/Automatic-detection-of-encoded-data-using-CyberChef-Magic),
+with signature-led analysis of embedded streams, as used by
+[Binwalk](https://github.com/ReFirmLabs/binwalk). The implementation uses Python's standard library.
+
 ## Example reverse engineering workflow
 
 ```bash
@@ -153,15 +175,16 @@ The angr example requires real addresses and a suitable input model; it is a sta
 - Maximum file size: 16 MiB. Raw flag scanning covers all loaded bytes.
 - Text crypto input: 8 KiB of UTF-8; depth 1–5; each layer retains at most 24 structured decodings plus 16 ranked transforms.
 - XOR search inspects the first 4096 bytes of selected sources. A flag beyond that prefix may be missed.
-- File triage returns at most 2000 ASCII and 500 UTF-16LE strings. It tries decoding the whole text when at most 8 KiB and selected encoding-like strings, up to 16 sources total.
+- File triage shows at most 2,000 ASCII and 500 UTF-16LE previews, each up to 512 characters. Direct flag matching is independent of those preview limits.
 - Embedded signatures are hints, not verified embedded files; up to 30 offsets per signature.
-- ZIP members are listed (first 200), not decompressed, decrypted, or scanned recursively.
+- File search uses up to five layers, 256 states, and 512 distinct text sources. Speculative rotations, reversal of brace patterns, and XOR look for common flag prefixes or the supplied prefix. XOR checks use up to 4 KiB per source.
+- ZIP metadata lists up to 200 entries. The scanner attempts up to 32 member entries and 16 gzip streams. It reads stored and Deflate ZIP members and standard gzip streams, with up to 2 MiB per member or stream and a shared budget of 8 MiB for derived data. Encrypted members and other ZIP compression methods are skipped. The JSON coverage section reports skips and reached limits.
 - RSA inputs are capped at 8192 bits; Fermat uses 20000 iterations. Small-factor and low-exponent searches have the limits stated in the report. Probable-prime checks are not formal primality proofs.
 - External-tool execution defaults to 25 seconds; CLI maximum is 180 seconds. Returned output is capped at 200000 bytes; a monitored 2 MiB output budget terminates an overly chatty tool. Temporary output can briefly overshoot between polls. On POSIX the process group is killed on timeout.
 - Dashboard runs at most two analysis jobs concurrently. The auto-tools option selects checks by magic bytes and overrides individual selections; uncheck it to select tools yourself.
 - Reports disclose missing, failed, timed-out, or truncated tools. A check that did not run provides no evidence of absence.
 
-The dashboard binds to loopback and uses a per-session token, Host/Origin checks, fixed subprocess argument lists, and text-only rendering of results. It does not upload challenges to external analysis services, install third-party tools automatically, extract archives, or launch uploaded executables. External parsers still handle untrusted bytes: this application is **not an OS sandbox**. Use your CTF VM for unfamiliar challenge files.
+The dashboard binds to loopback and uses a per-session token, Host/Origin checks, fixed subprocess argument lists, and text-only rendering of results. It does not upload challenges to external analysis services, install third-party tools automatically, write archive members to disk, or launch uploaded executables. External parsers still handle untrusted bytes: this application is **not an OS sandbox**. Use your CTF VM for unfamiliar challenge files.
 
 ## Verification
 

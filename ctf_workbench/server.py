@@ -73,7 +73,8 @@ def make_handler(token,port):
                     if len(suffix)>12 or not all(c.isalnum() or c=='.' for c in suffix):suffix='.bin'
                     with tempfile.TemporaryDirectory(prefix='ctf-upload-') as directory:
                         path=Path(directory)/('sample'+suffix);path.write_bytes(blob)
-                        result=inspect_file(path,'auto' if request.get('auto_tools') else tools)
+                        result = inspect_file(path, 'auto' if request.get('auto_tools') else tools,
+                                              flag_prefix=request.get('flag_prefix'))
                         result['file']=str(request.get('name','sample.bin'))
                 else:return self.respond(404,{'error':'Not found'})
                 self.respond(200,result)
