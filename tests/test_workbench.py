@@ -201,6 +201,11 @@ class FileTests(unittest.TestCase):
         self.assertEqual(sum(entry['status'] == 'directory' for entry in members), 40)
         self.assertIn({'path': ['ZIP member nested.zip', 'ZIP member clue.dat'], 'status': 'scanned'}, members)
 
+    def test_report_distinguishes_placeholder_flags(self):
+        report = self.analyze_bytes(b'CTF{CENSORED}\nflag{a_real_candidate}')
+        self.assertEqual([hit['flag'] for hit in report['placeholder_candidates']], ['CTF{CENSORED}'])
+        self.assertEqual([hit['flag'] for hit in report['flag_candidates']], ['flag{a_real_candidate}'])
+
     def test_xz_and_bzip2_streams(self):
         clue = base64.b64encode(b'flag{compressed_text}')
         for compress, label in ((lzma.compress, 'XZ stream'), (bz2.compress, 'bzip2 stream')):
@@ -275,11 +280,42 @@ class ServerTests(unittest.TestCase):
     def test_page(self):
         status,body=self.request('/');self.assertEqual(status,200);self.assertIn(b'CTF Workbench',body)
     def test_unauthorized(self):self.assertEqual(self.request('/api/doctor',auth=False)[0],403)
+    def test_plain_local_url_bootstraps_an_authenticated_upload(self):
+        connection = http.client.HTTPConnection('127.0.0.1', self.port)
+        try:
+            connection.request('GET', '/api/session', headers={'X-CTF-Workbench': '1'})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            token = json.loads(response.read())['token']
+            blob = base64.b64encode(b'flag{plain_url}').decode()
+            connection.request('POST', '/api/analyze', json.dumps({'data': blob}), {
+                'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json',
+            })
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertIn(b'flag{plain_url}', response.read())
+        finally:
+            connection.close()
+
+    def test_session_bootstrap_rejects_cross_origin_requests(self):
+        for headers in ({}, {'X-CTF-Workbench': '1', 'Origin': 'https://example.org'},
+                        {'X-CTF-Workbench': '1', 'Sec-Fetch-Site': 'same-site'},
+                        {'X-CTF-Workbench': '1', 'Host': 'example.org'}):
+            with self.subTest(headers=headers):
+                connection = http.client.HTTPConnection('127.0.0.1', self.port)
+                try:
+                    connection.request('GET', '/api/session', headers=headers)
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 403)
+                    self.assertNotIn(b'test-token', response.read())
+                finally:
+                    connection.close()
+
     def test_stale_token_has_recovery_message(self):
         status, body = self.request('/api/analyze', {'data': 'YQ=='}, auth=False)
         self.assertEqual(status, 403)
         self.assertEqual(json.loads(body)['code'], 'session_token')
-        self.assertIn(b'#token=', body)
+        self.assertIn(b'Retry the analysis', body)
 
     def test_crypto_api(self):
         status,body=self.request('/api/crypto',{'text':base64.b64encode(b'flag{api}').decode()});self.assertEqual(status,200);self.assertIn(b'flag{api}',body)

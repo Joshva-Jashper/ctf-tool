@@ -54,9 +54,6 @@ pre{max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;b
 .evidence li{overflow-wrap:anywhere}
 .evidence ul{padding-left:19px;margin:7px 0}
 .notice{border-left:3px solid var(--pink);padding-left:10px;color:#713a29}
-.reconnect{border:1px solid #c99d7f;border-radius:12px;background:#fff4e8;padding:12px 15px;margin-bottom:15px}
-.reconnect .field{margin:8px 0}
-.reconnect button{width:fit-content}
 [hidden]{display:none!important}
 @media(max-width:720px){main{padding:24px 14px}.workspace{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}.card{padding:15px}}
 </style>
@@ -77,14 +74,6 @@ pre{max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;b
 <div class="workspace">
   <section class="card">
     <h2>Challenge file</h2>
-    <form id="reconnect" class="reconnect" hidden>
-      <p id="session-message"></p>
-      <div class="field">
-        <label for="startup-url">Latest startup URL</label>
-        <input id="startup-url" type="password" autocomplete="off" spellcheck="false" required>
-      </div>
-      <button id="connect">Reconnect</button>
-    </form>
     <label for="sample" class="drop" id="drop">
       <input type="file" id="sample">
       <span id="filename">Choose or drop a file</span>
@@ -128,15 +117,6 @@ const descriptions = {
 };
 const workloadNames = {all: 'All checks', forensics: 'Forensics', reverse: 'Reverse engineering', crypto: 'Crypto & decoding'};
 const demo = 'UEsDBBQAAAAIAAAAIQDT3ML2FAAAABQAAAAKAAAAcmVhZG1lLnR4dAspqlQoyUhVyAcSRQppmTmpxXoAUEsDBBQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAY2x1ZS50eHTzMCn2dIQAZ0eDMp/g0MqykOKygMrk7LKsSn2vYE/DgEqLCq+iwFBHH+Oy/KigUJBaWwBQSwMEFAAAAAgAAAAhAPgqQqhfAAAAkgAAAAoAAABuZXN0ZWQuemlwC/BmZhFhYGDgAGJFho22jw/IAVkyQMwJxEn5eaXFeiUVJd2n1p7oMNLT7O36YNzBxe/lzcWv3XmGd7UP95atrAwB3oxMIsy4jYGBBkYGZEMDvFnZQAKMQGgOpF3BigBQSwECFAMUAAAACAAAACEA09zC9hQAAAAUAAAACgAAAAAAAAAAAAAAgAEAAAAAcmVhZG1lLnR4dFBLAQIUAxQAAAAIAAAAIQDy7Op6MwAAADgAAAAIAAAAAAAAAAAAAACAATwAAABjbHVlLnR4dFBLAQIUAxQAAAAIAAAAIQD4KkKoXwAAAJIAAAAKAAAAAAAAAAAAAACAAZUAAABuZXN0ZWQuemlwUEsFBgAAAAADAAMApgAAABwBAAAAAA==';
-let token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
-try {
-  if (token) sessionStorage.setItem('ctf-token', token);
-  else token = sessionStorage.getItem('ctf-token') || '';
-} catch {
-  // Browser privacy settings may block storage. Use the URL token for this page.
-}
-history.replaceState(null, '', location.pathname);
-
 let workload = 'all';
 let file = null;
 let inventory = null;
@@ -144,18 +124,13 @@ let connecting = false;
 let report = null;
 let running = false;
 
-async function api(path, data) {
+async function request(path, options, milliseconds) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), data === undefined ? 8000 : 120000);
+  const timeout = setTimeout(() => controller.abort(), milliseconds);
   try {
-    const response = await fetch('/api/' + path, {
-      method: data === undefined ? 'GET' : 'POST',
-      headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
-      body: data === undefined ? undefined : JSON.stringify(data),
-      signal: controller.signal,
-    });
+    const response = await fetch('/api/' + path, {...options, signal: controller.signal});
     if (!(response.headers.get('Content-Type') || '').includes('application/json')) {
-      throw Error('The server returned an unexpected response. Open the latest startup URL.');
+      throw Error('Unexpected server response. Restart CTF Workbench and reload this page.');
     }
     const value = await response.json();
     if (!response.ok) {
@@ -171,6 +146,15 @@ async function api(path, data) {
   } finally {
     clearTimeout(timeout);
   }
+}
+async function api(path, data) {
+  const {token} = await request('session', {headers: {'X-CTF-Workbench': '1'}}, 8000);
+  if (!token) throw Error('The server is missing the session endpoint. Update and restart CTF Workbench.');
+  return request(path, {
+    method: data === undefined ? 'GET' : 'POST',
+    headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+    body: data === undefined ? undefined : JSON.stringify(data),
+  }, data === undefined ? 8000 : 120000);
 }
 function add(parent, tag, text, className) {
   const element = document.createElement(tag);
@@ -188,7 +172,7 @@ function updateWorkload() {
     $('adapter-summary').textContent = installed.length ? 'Installed: ' + installed.join(', ') : 'No supported external tools detected. Built-in analysis is ready.';
     $('autotools').disabled = installed.length === 0 || running;
   } else {
-    $('adapter-summary').textContent = connecting ? 'Checking available tools…' : 'Tool availability is checked after reconnecting.';
+    $('adapter-summary').textContent = connecting ? 'Checking available tools…' : 'Tool inventory unavailable. Analysis will check installed tools when it runs.';
     $('autotools').disabled = true;
   }
 }
@@ -197,7 +181,6 @@ function syncControls() {
   $('flag-prefix').disabled = running;
   $('inspect').disabled = running;
   $('example').disabled = running;
-  $('connect').disabled = connecting;
   document.querySelectorAll('.tab').forEach(tab => tab.disabled = running);
   updateWorkload();
 }
@@ -274,7 +257,11 @@ function showResult(data) {
     const evidence = [hit.source, ...hit.path, 'byte ' + hit.offset];
     add(node, 'small', evidence.join(' → '));
   }
-  if (!data.flag_candidates.length) add($('flags'), 'p', 'No flag candidate found in the checks that ran.', 'muted');
+  if (!data.flag_candidates.length) add($('flags'), 'p', 'The scan completed. No flag candidate was found. Check the file and member coverage below.', 'muted');
+  for (const hit of (data.placeholder_candidates || []).slice(0, 10)) {
+    const node = add($('flags'), 'p', 'Possible placeholder: ' + hit.flag, 'notice');
+    add(node, 'small', ' · ' + [hit.source, ...hit.path, 'byte ' + hit.offset].join(' → '));
+  }
   $('coverage').replaceChildren();
   const members = data.coverage.zip_members || [];
   if (members.length) {
@@ -330,7 +317,6 @@ async function analyze() {
     showResult(data);
     $('status').textContent = data.file + ' · ' + workloadNames[data.workload] + ' complete';
   } catch (error) {
-    if (error.code === 'session_token') showReconnect(error.message);
     $('status').textContent = error.message + (report ? ' Previous results are still shown.' : '');
   } finally {
     running = false;
@@ -367,41 +353,19 @@ $('download').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-function showReconnect(message) {
-  inventory = null;
-  $('session-message').textContent = message;
-  $('reconnect').hidden = false;
-  syncControls();
-}
-async function checkSession() {
+async function loadInventory() {
   connecting = true;
   syncControls();
   try {
     inventory = await api('doctor');
-    $('reconnect').hidden = true;
-    if (!running && !report) $('status').textContent = file ? 'Ready to analyze ' + file.name + '.' : 'Choose a file to begin.';
-  } catch (error) {
-    showReconnect(error.code === 'session_token' ? error.message : 'Could not reach the workbench. Check the server and retry.');
+  } catch {
+    // The upload button reports connection errors for the requested scan.
   } finally {
     connecting = false;
     syncControls();
   }
 }
-$('reconnect').onsubmit = event => {
-  event.preventDefault();
-  try {
-    const url = new URL($('startup-url').value.trim());
-    const suppliedToken = new URLSearchParams(url.hash.slice(1)).get('token');
-    if (url.origin !== location.origin || !suppliedToken) throw Error();
-    token = suppliedToken;
-    try { sessionStorage.setItem('ctf-token', token); } catch {}
-    $('startup-url').value = '';
-    checkSession();
-  } catch {
-    $('session-message').textContent = 'Paste the complete startup URL for this address and port.';
-  }
-};
-checkSession();
+loadInventory();
 </script>
 </body>
 </html>

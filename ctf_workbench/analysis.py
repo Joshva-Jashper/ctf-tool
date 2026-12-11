@@ -12,6 +12,7 @@ from .tools import TOOLS, WORKLOADS, matching_workload_tools, recommended_tools,
 
 MAX_FILE=16*1024*1024
 STRING_PREVIEW = 512
+PLACEHOLDER_BODIES = {'censored', 'redacted', 'placeholder', 'flag_here', 'your_flag_here'}
 ASCII_STRING = re.compile(rb'[\x20-\x7e]{4,}')
 SIGNATURES=[(b'\x7fELF','ELF'),(b'MZ','PE/DOS'),(b'PK\x03\x04','ZIP'),(b'\x89PNG\r\n\x1a\n','PNG'),(b'\xff\xd8\xff','JPEG'),(b'%PDF-','PDF'),(b'\x1f\x8b','gzip'),(b'7z\xbc\xaf\x27\x1c','7zip'),(b'SQLite format 3','SQLite'),(b'\x00asm','WebAssembly')]
 
@@ -129,6 +130,14 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
     if search.pending:
         search.run(decode)
     hits, search_coverage = search.report(decode)
+    candidates = []
+    placeholders = []
+    for hit in hits:
+        body = hit['flag'].split('{', 1)[1][:-1].strip().lower()
+        if body in PLACEHOLDER_BODIES:
+            placeholders.append(hit)
+        else:
+            candidates.append(hit)
     decoded = [
         {'source': hit['source'], 'flags': [{'flag': hit['flag'], 'path': hit['path']}]}
         for hit in hits if hit['path']
@@ -158,7 +167,7 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
         'workload': workload or 'all', 'workloads': sections,
         'file': str(path), 'size': len(data), 'type': kind,
         'sha256': sections['forensics']['sha256'], 'entropy': file_entropy,
-        'flag_candidates': hits, 'elf': elf, 'pe': pe, 'findings': findings,
+        'flag_candidates': candidates, 'placeholder_candidates': placeholders, 'elf': elf, 'pe': pe, 'findings': findings,
         'embedded_signatures': embedded, 'ascii_strings': ascii_strings,
         'utf16le_strings': wide, 'archive': search.archive, 'decoded_layers': decoded,
         'external_tools': results,

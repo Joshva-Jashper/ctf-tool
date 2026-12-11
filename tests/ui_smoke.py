@@ -20,11 +20,7 @@ def main():
             if os.environ.get('CTF_BROWSER_EXECUTABLE'):kwargs['executable_path']=os.environ['CTF_BROWSER_EXECUTABLE']
             browser=p.chromium.launch(**kwargs)
             page=browser.new_page(viewport={'width':1440,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-            page.goto(f'http://127.0.0.1:{port}/#token=old-token')
-            page.locator('#reconnect').wait_for()
-            page.locator('#startup-url').fill(f'http://127.0.0.1:{port}/#token=smoke-token')
-            page.locator('#connect').click()
-            page.locator('#reconnect').wait_for(state='hidden')
+            page.goto(f'http://127.0.0.1:{port}/')
             page.locator('#autotools').evaluate('(checkbox) => { checkbox.checked = false; }')
             page.locator('#example').click()
             page.locator('#flags').get_by_text('flag{follow_the_file}', exact=True).wait_for()

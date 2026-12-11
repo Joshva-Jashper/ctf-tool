@@ -11,9 +11,9 @@ python3 -m ctf_workbench doctor
 python3 -m ctf_workbench serve
 ```
 
-Open the **complete URL printed by the server**, including `#token=...`. The dashboard runs on your own computer at `127.0.0.1:8765`. Keep the terminal running; Ctrl+C stops it. Choose another port with `serve --port 8888`.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in your browser. The dashboard runs on your own computer and connects automatically. Keep the terminal running; Ctrl+C stops it. Choose another port with `serve --port 8888`.
 
-No API key, account, package installation, or internet connection is required for built-in checks. External tools must be installed separately. Installed tools relevant to the file run by default. Clear the checkbox in **Optional external tools** for a Python-only scan. If a server restart expires the browser session, paste the new startup URL into the dashboard’s reconnect form.
+No API key, account, package installation, or internet connection is required for built-in checks. External tools must be installed separately. Installed tools relevant to the file run by default. Clear the checkbox in **Optional external tools** for a Python-only scan. After restarting the server, click **Analyze file** to reconnect automatically.
 
 ## What works
 
@@ -154,7 +154,7 @@ with no external tool selection.
 The scanner checks raw bytes and UTF-16LE/BE, looks for encoded tokens within text,
 and follows supported transformations across layers. For example, a result can trace
 `ZIP member notes.txt → token at byte 14 → Base64 → gzip at byte 0`. The candidate's final
-offset is measured within the resulting payload. Archive members are read in memory.
+offset is measured within the resulting payload. Archive members are read in memory. Common placeholder bodies such as `censored` appear separately as possible placeholders.
 
 The search combines bounded recursive decoding, as illustrated by
 [CyberChef Magic](https://github.com/gchq/CyberChef/wiki/Automatic-detection-of-encoded-data-using-CyberChef-Magic),

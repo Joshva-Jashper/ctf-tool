@@ -7,13 +7,12 @@ from pathlib import Path
 import secrets
 import tempfile
 import threading
-import urllib.parse
 from .analysis import inspect_file, MAX_FILE
 from .crypto import auto_crypto, rsa_triage, xor_bytes, vigenere
 from .tools import WORKLOADS, doctor
 
 MAX_REQUEST=23*1024*1024
-TOKEN_MESSAGE = 'Open the latest full URL printed by the server, including #token=….'
+TOKEN_MESSAGE = 'The local session expired. Retry the analysis to reconnect.'
 
 def make_handler(token,port):
     gate=threading.BoundedSemaphore(2)
@@ -37,6 +36,14 @@ def make_handler(token,port):
         def do_GET(self):
             if not self.valid_host():return self.respond(403,{'error':'Invalid host'})
             if self.path=='/':return self.respond(200,(Path(__file__).parent/'web'/'index.html').read_bytes(),'text/html; charset=utf-8')
+            if self.path == '/api/session':
+                origin = self.headers.get('Origin')
+                expected = 'http://' + self.headers['Host']
+                if (self.headers.get('X-CTF-Workbench') != '1'
+                        or self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin')
+                        or origin not in (None, expected)):
+                    return self.respond(403, {'error': 'Open the workbench in your local browser.'})
+                return self.respond(200, {'token': token})
             if self.path=='/api/doctor':
                 if not self.authorized():return self.respond(403,{'error': TOKEN_MESSAGE, 'code': 'session_token'})
                 inventory = doctor()
@@ -94,7 +101,7 @@ def serve(port=8765):
     token=secrets.token_urlsafe(32)
     server=ThreadingHTTPServer(('127.0.0.1',port),make_handler(token,port))
     server.daemon_threads=True
-    print(f'CTF Workbench: http://127.0.0.1:{port}/#token={token}',flush=True)
+    print(f'CTF Workbench: http://127.0.0.1:{port}/',flush=True)
     print('Local analysis only. Ctrl+C to stop. Reports download from the dashboard.',flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
