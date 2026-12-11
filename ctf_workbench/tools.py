@@ -1,10 +1,12 @@
 """Fixed argument adapters. No shell commands or sample execution."""
 import importlib.util
 import os
+import platform
 from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -43,9 +45,16 @@ REFERENCES = [
 def ghidra_executable():
     home=os.environ.get('GHIDRA_HOME','')
     candidate=Path(home)/'support'/'analyzeHeadless'
-    return str(candidate) if home and candidate.is_file() and os.access(candidate,os.X_OK) else None
+    machine=platform.machine().lower()
+    if machine in ('aarch64','arm64'):machine='arm_64'
+    elif machine in ('amd64','x64'):machine='x86_64'
+    decompiler=Path(home)/'Ghidra'/'Features'/'Decompiler'/'os'/f'linux_{machine}'/'decompile'
+    if sys.platform!='linux' or not home or not candidate.is_file() or not os.access(candidate,os.X_OK):return None
+    return str(candidate) if decompiler.is_file() and os.access(decompiler,os.X_OK) else None
 
 def tool_available(name):
+    if name == 'ghidra':
+        return bool(ghidra_executable())
     return bool(shutil.which(TOOLS[name][0])) and (
         name != 'tesseract' or importlib.util.find_spec('PIL') is not None
     )
@@ -71,7 +80,7 @@ def prepare_ocr_image(path, target):
 
 def doctor():
     items=[{'name':k,'available':tool_available(k),'executable':shutil.which(v[0]),'url':v[2],'purpose':v[3]} for k,v in TOOLS.items()]
-    items.append({'name':'ghidra','available':bool(ghidra_executable()),'executable':ghidra_executable(),'url':REFERENCES[-1]['url'],'purpose':'Headless decompiler; requires Java and GHIDRA_HOME'})
+    items.append({'name':'ghidra','available':bool(ghidra_executable()),'executable':ghidra_executable(),'url':REFERENCES[-1]['url'],'purpose':'Headless analysis/decompilation; requires Java, GHIDRA_HOME, and a matching Linux native decompiler'})
     return {'tools':items,'libraries':{k:importlib.util.find_spec(k) is not None for k in ('pwn','angr','elftools','Crypto')},'companions':REFERENCES}
 
 def terminate(proc):
@@ -88,7 +97,12 @@ def run_tool(name,path,timeout=25):
     with tempfile.TemporaryDirectory(prefix='ctf-tool-') as temp:
         if name=='ghidra':
             executable=ghidra_executable()
-            if not executable:return {'tool':name,'status':'missing','hint':'Set GHIDRA_HOME to your installed Ghidra directory'}
+            if not executable:
+                home=os.environ.get('GHIDRA_HOME','')
+                launcher=Path(home)/'support'/'analyzeHeadless'
+                hint=('Set GHIDRA_HOME to your installed Ghidra directory' if not home or not launcher.is_file()
+                      else 'This Ghidra build lacks an executable native decompiler for the current Linux architecture')
+                return {'tool':name,'status':'missing','hint':hint}
             scripts=Path(__file__).resolve().parent/'ghidra_scripts'
             argv=[executable,temp,'ctfproject','-import',str(path),'-scriptPath',str(scripts),'-postScript','ExportCTF.java','-analysisTimeoutPerFile',str(int(timeout)),'-deleteProject']
         elif name in TOOLS:
@@ -127,7 +141,7 @@ def run_tool(name,path,timeout=25):
 def recommended_tools(data):
     """Choose relevant checks, including missing ones so coverage is visible."""
     selected=['file']
-    if data.startswith(b'\x7fELF'):selected+=['readelf','objdump','nm','rabin2','radare2','ropgadget']
+    if data.startswith(b'\x7fELF'):selected+=['readelf','objdump','nm','rabin2','radare2','ropgadget','ghidra']
     elif data.startswith((b'MZ',b'\x00asm')):selected+=['rabin2','radare2']
     elif data.startswith((b'\x89PNG',b'BM')):selected+=['exiftool','binwalk','zsteg']
     elif data.startswith((b'\xff\xd8',b'%PDF',b'GIF8')):selected+=['exiftool','binwalk']
@@ -139,7 +153,7 @@ def recommended_tools(data):
 
 WORKLOADS = {
     'forensics': ('file', 'exiftool', 'binwalk', 'zsteg', 'tshark', 'pdfinfo', 'pdftotext', 'tesseract'),
-    'reverse': ('file', 'readelf', 'objdump', 'nm', 'strings', 'rabin2'),
+    'reverse': ('file', 'readelf', 'objdump', 'nm', 'strings', 'rabin2', 'ghidra'),
     'crypto': ('openssl',),
 }
 WORKLOADS = {'all': tuple(dict.fromkeys(name for tools in WORKLOADS.values() for name in tools)), **WORKLOADS}

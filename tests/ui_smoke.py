@@ -48,11 +48,29 @@ def main():
             page.locator('#inspect').click()
             page.locator('#flags').get_by_text('flag{<img src=x>}', exact=True).wait_for()
             assert page.locator('#flags img').count() == 0
+            page.locator('#crypto-mode-button').click()
+            page.locator('#decode-text').fill(base64.b64encode(b'flag{crypto_lab}').decode())
+            page.locator('#decoded-filename').fill('crypto-output.bin')
+            page.locator('#decode-form button[type="submit"]').click()
+            page.locator('#decode-form .crypto-flags').get_by_text('flag{crypto_lab}', exact=True).first.wait_for()
+            cards = page.locator('#decode-form .crypto-flags .hit')
+            downloadable = None
+            for index in range(cards.count()):
+                card = cards.nth(index)
+                if 'flag{crypto_lab}' in card.inner_text() and card.get_by_role('button', name='Download decoded bytes').count():
+                    downloadable = card.get_by_role('button', name='Download decoded bytes')
+                    break
+            assert downloadable is not None
+            with page.expect_download() as pending:
+                downloadable.click()
+            download = pending.value
+            assert download.suggested_filename == 'crypto-output.bin'
+            assert Path(download.path()).read_bytes() == b'flag{crypto_lab}'
             page.set_viewport_size({'width':390,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             assert not errors,errors
             browser.close()
-            print('PASS: sample ZIP, JSON download, workload upload, text rendering, mobile width, no JavaScript errors')
+            print('PASS: sample ZIP, JSON download, workload upload, text rendering, Crypto Lab decode/file export, mobile width, no JavaScript errors')
     finally:server.shutdown();server.server_close();worker.join()
 
 if __name__=='__main__':main()

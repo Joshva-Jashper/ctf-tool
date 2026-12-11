@@ -159,6 +159,7 @@ def inspect_file(path, external=(), decode=True, *, flag_prefix=None, workload=N
             'embedded_signatures': embedded,
             'containers_scanned': sum(search_coverage[key] for key in (
                 'zip_members_scanned', 'tar_members_scanned', 'gzip_streams_scanned', 'xz_bzip2_streams_scanned',
+                'zlib_streams_scanned',
             )),
             'png_text_chunks': search_coverage['png_text_chunks_scanned'],
             'png_pixel_streams': search_coverage['png_pixel_streams_scanned'],

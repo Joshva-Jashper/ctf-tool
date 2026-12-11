@@ -8,7 +8,7 @@ import secrets
 import tempfile
 import threading
 from .analysis import inspect_file, MAX_FILE
-from .crypto import auto_crypto, rsa_triage, xor_bytes, vigenere
+from .crypto import auto_crypto, hash_lookup, rsa_triage, xor_bytes, vigenere
 from .tools import WORKLOADS, doctor
 
 MAX_REQUEST=23*1024*1024
@@ -74,6 +74,11 @@ def make_handler(token,port):
                 elif self.path=='/api/vigenere':
                     if len(str(request.get('text','')))>32768:raise ValueError('Input too long')
                     result={'text':vigenere(str(request.get('text','')),str(request.get('key','')))}
+                elif self.path=='/api/hash':
+                    words=request.get('words','')
+                    if not isinstance(words,str) or len(words.encode('utf-8'))>2*1024*1024:
+                        raise ValueError('Wordlist must be text up to 2 MiB')
+                    result=hash_lookup(str(request.get('target','')),words.splitlines(),str(request.get('algorithm','sha256')))
                 elif self.path=='/api/analyze':
                     blob=base64.b64decode(request.get('data',''),validate=True)
                     if len(blob)>MAX_FILE:raise ValueError('Maximum file size is 16 MiB')

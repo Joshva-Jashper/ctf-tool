@@ -18,7 +18,10 @@ small,.muted{color:var(--muted)}
 .local{display:inline-flex;gap:8px;align-items:center;color:var(--mint);font-size:13px;font-weight:650}
 .local::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.mode-switch{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 16px}
+.mode-switch button[aria-pressed=true]{background:#edd6bf;border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 button, input{font:inherit}
+textarea,select{font:inherit}
 button{cursor:pointer;color:var(--text);background:#f7eee4;border:1px solid var(--edge);border-radius:10px;padding:10px 15px;font-weight:650}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,input:focus-visible,summary:focus-visible,label.drop:focus-within{outline:2px solid var(--mint);outline-offset:3px}
@@ -32,7 +35,19 @@ button:focus-visible,input:focus-visible,summary:focus-visible,label.drop:focus-
 .drop span:first-of-type{font-weight:750;font-size:20px;color:#5e3322}
 .field{margin:15px 0}
 .field label{display:block;margin-bottom:6px;color:var(--muted);font-size:13px}
-.field input{background:var(--bg);color:var(--text);width:100%;padding:11px 13px;border:1px solid var(--edge);border-radius:9px}
+.field input,.field textarea,.field select{background:var(--bg);color:var(--text);width:100%;padding:11px 13px;border:1px solid var(--edge);border-radius:9px}
+.field textarea{min-height:120px;resize:vertical}
+.field textarea.wordlist{min-height:190px}
+.field input[type=number]{max-width:180px}
+textarea:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.crypto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.crypto-card{padding:20px 22px}
+.crypto-card .field:first-of-type{margin-top:12px}
+.crypto-status{min-height:1.5em}
+.crypto-output{margin-top:12px}
+.crypto-output pre{max-height:260px}
+.crypto-flags{margin-top:10px}
+.help{display:block;margin-top:4px}
 .check{display:flex;gap:8px;align-items:baseline}
 .check input{accent-color:var(--accent)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
@@ -55,7 +70,7 @@ pre{max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;b
 .evidence ul{padding-left:19px;margin:7px 0}
 .notice{border-left:3px solid var(--pink);padding-left:10px;color:#713a29}
 [hidden]{display:none!important}
-@media(max-width:720px){main{padding:24px 14px}.workspace{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}.card{padding:15px}}
+@media(max-width:720px){main{padding:24px 14px}.workspace,.crypto-grid{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}.card{padding:15px}}
 </style>
 </head>
 <body>
@@ -65,6 +80,11 @@ pre{max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;b
   <h1>CTF Workbench</h1>
   <p class="muted">Upload a challenge file to find candidate flags and trace where they came from.</p>
 </header>
+<div class="mode-switch" role="group" aria-label="Workbench mode">
+  <button type="button" id="file-mode-button" aria-pressed="true" aria-controls="file-mode">File workbench</button>
+  <button type="button" id="crypto-mode-button" aria-pressed="false" aria-controls="crypto-mode">Crypto Lab</button>
+</div>
+<div id="file-mode">
 <nav class="tabs" aria-label="Analysis workload">
   <button class="tab" style="--tab:var(--accent)" data-workload="all" aria-pressed="true">All checks</button>
   <button class="tab" style="--tab:var(--mint)" data-workload="forensics" aria-pressed="false">Forensics</button>
@@ -106,6 +126,61 @@ pre{max-height:370px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;b
     <div class="actions" id="downloads" hidden><button id="download">Download JSON report</button></div>
   </section>
 </div>
+</div>
+<section id="crypto-mode" hidden aria-labelledby="crypto-heading">
+  <header>
+    <h2 id="crypto-heading">Crypto Lab</h2>
+    <p class="muted">Crypto operations run on this local workbench and are bounded. Hash wordlists stay local and are sent only to this local server. Use challenge data only; this lab does not execute exploit payloads.</p>
+  </header>
+  <div class="crypto-grid">
+    <form class="card crypto-card" id="decode-form" aria-labelledby="decode-heading">
+      <h3 id="decode-heading">Automatic decode</h3>
+      <p class="muted">Try common layered encodings across up to 5 layers, inspect each result, and download decoded bytes as a file.</p>
+      <div class="field"><label for="decode-text">Input text</label><textarea id="decode-text" name="text" maxlength="8192" required placeholder="Paste encoded text (up to 8,192 characters)"></textarea><small class="help">Maximum 8,192 UTF-8 bytes.</small></div>
+      <div class="field"><label for="decode-depth">Maximum depth (1–5)</label><input id="decode-depth" name="depth" type="number" min="1" max="5" value="3" required></div>
+      <div class="field"><label for="decoded-filename">Downloaded result filename</label><input id="decoded-filename" name="filename" maxlength="64" value="decoded.bin" placeholder="decoded.bin"><small class="help">Each decoded candidate can be saved as a local binary file.</small></div>
+      <div class="actions"><button class="primary" type="submit">Decode</button></div>
+      <p class="crypto-status muted" role="status" aria-live="polite"></p><div class="crypto-output" aria-live="polite"></div>
+    </form>
+    <form class="card crypto-card" id="rsa-form" aria-labelledby="rsa-heading">
+      <h3 id="rsa-heading">RSA helper</h3>
+      <p class="muted">Enter integer values in decimal or 0x-prefixed hex. Leave optional factors/alternate modulus blank if unknown.</p>
+      <div class="field"><label for="rsa-n">Modulus n</label><input id="rsa-n" name="n" maxlength="4096" required></div>
+      <div class="field"><label for="rsa-e">Public exponent e</label><input id="rsa-e" name="e" maxlength="4096" required></div>
+      <div class="field"><label for="rsa-c">Ciphertext c</label><input id="rsa-c" name="c" maxlength="4096" required></div>
+      <div class="field"><label for="rsa-p">Prime factor p (optional)</label><input id="rsa-p" name="p" maxlength="4096"></div>
+      <div class="field"><label for="rsa-q">Prime factor q (optional)</label><input id="rsa-q" name="q" maxlength="4096"></div>
+      <div class="field"><label for="rsa-other-n">Other modulus (optional)</label><input id="rsa-other-n" name="other_n" maxlength="4096"></div>
+      <div class="actions"><button class="primary" type="submit">Analyze RSA</button></div>
+      <p class="crypto-status muted" role="status" aria-live="polite"></p><div class="crypto-output" aria-live="polite"></div>
+    </form>
+    <form class="card crypto-card" id="xor-form" aria-labelledby="xor-heading">
+      <h3 id="xor-heading">XOR helper</h3>
+      <p class="muted">Provide bytes as hexadecimal. Spaces and 0x prefixes are accepted and removed before sending.</p>
+      <div class="field"><label for="xor-hex">Ciphertext bytes (hex)</label><textarea id="xor-hex" name="hex" maxlength="40000" required placeholder="e.g. 6a 6f 79"></textarea><small class="help">Maximum 20,000 bytes; use complete pairs of hex digits.</small></div>
+      <div class="field"><label for="xor-key">Key bytes (hex)</label><input id="xor-key" name="key" maxlength="8192" required placeholder="e.g. 01 ff 10"><small class="help">Maximum 4,096 bytes; use complete pairs of hex digits.</small></div>
+      <div class="actions"><button class="primary" type="submit">Try XOR</button></div>
+      <p class="crypto-status muted" role="status" aria-live="polite"></p><div class="crypto-output" aria-live="polite"></div>
+    </form>
+    <form class="card crypto-card" id="vigenere-form" aria-labelledby="vigenere-heading">
+      <h3 id="vigenere-heading">Vigenère helper</h3>
+      <p class="muted">Try a keyword against challenge text; preserve punctuation and spacing in the input.</p>
+      <div class="field"><label for="vigenere-text">Ciphertext</label><textarea id="vigenere-text" name="text" maxlength="20000" required placeholder="Paste ciphertext (up to 20,000 characters)"></textarea></div>
+      <div class="field"><label for="vigenere-key">Key</label><input id="vigenere-key" name="key" maxlength="256" required placeholder="Keyword (up to 256 characters)"></div>
+      <div class="actions"><button class="primary" type="submit">Try Vigenère</button></div>
+      <p class="crypto-status muted" role="status" aria-live="polite"></p><div class="crypto-output" aria-live="polite"></div>
+    </form>
+    <form class="card crypto-card" id="hash-form" aria-labelledby="hash-heading">
+      <h3 id="hash-heading">Hash wordlist match</h3>
+      <p class="muted">Compare one target hash against locally supplied candidate words.</p>
+      <div class="field"><label for="hash-target">Target hash</label><input id="hash-target" name="target" maxlength="256" required placeholder="Paste the digest"></div>
+      <div class="field"><label for="hash-algorithm">Algorithm</label><select id="hash-algorithm" name="algorithm"><option value="md5">MD5</option><option value="sha1">SHA-1</option><option value="sha256" selected>SHA-256</option><option value="sha512">SHA-512</option></select></div>
+      <div class="field"><label for="hash-words">Wordlist contents (one candidate per line)</label><textarea class="wordlist" id="hash-words" name="words" maxlength="1048576" required placeholder="candidate-one&#10;candidate-two&#10;candidate-three"></textarea><small class="help">Maximum 1 MiB of text. Paste only wordlists you are authorized to use.</small></div>
+      <div class="actions"><button class="primary" type="submit">Match hash</button></div>
+      <p class="crypto-status muted" role="status" aria-live="polite"></p><div class="crypto-output" aria-live="polite"></div>
+    </form>
+  </div>
+</section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -162,6 +237,130 @@ function add(parent, tag, text, className) {
   if (className) element.className = className;
   parent.append(element);
   return element;
+}
+function setWorkbenchMode(mode) {
+  const crypto = mode === 'crypto';
+  $('file-mode').hidden = crypto;
+  $('crypto-mode').hidden = !crypto;
+  $('file-mode-button').setAttribute('aria-pressed', String(!crypto));
+  $('crypto-mode-button').setAttribute('aria-pressed', String(crypto));
+}
+function compactHex(value, label, maxBytes) {
+  const hex = value.replace(/0x/gi, '').replace(/\s+/g, '');
+  if (!hex || !/^[0-9a-f]+$/i.test(hex) || hex.length % 2) {
+    throw Error(label + ' must contain complete pairs of hexadecimal digits.');
+  }
+  if (hex.length / 2 > maxBytes) throw Error(label + ' exceeds the ' + maxBytes.toLocaleString() + '-byte limit.');
+  return hex.toLowerCase();
+}
+function findCryptoCandidates(value, found = [], depth = 0) {
+  if (!value || typeof value !== 'object' || depth > 5 || found.length >= 30) return found;
+  for (const [key, child] of Object.entries(value)) {
+    if (/^(?:flag_candidates?|candidate_flags|candidates|matches)$/i.test(key) && Array.isArray(child)) {
+      found.push(...child.slice(0, 30 - found.length));
+    } else if (child && typeof child === 'object') {
+      findCryptoCandidates(child, found, depth + 1);
+    }
+    if (found.length >= 30) break;
+  }
+  return found;
+}
+function downloadHexCandidate(candidate, filename) {
+  const normalized = String(filename || 'decoded.bin').replace(/[^a-z0-9._-]/gi, '_').slice(0, 64) || 'decoded.bin';
+  const bytes = new Uint8Array(candidate.hex.match(/.{2}/g)?.map(pair => parseInt(pair, 16)) || []);
+  const url = URL.createObjectURL(new Blob([bytes], {type: 'application/octet-stream'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = normalized;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function renderCryptoResult(root, data, filename = 'decoded.bin') {
+  root.replaceChildren();
+  const decoded = Array.isArray(data?.candidates)
+    ? data.candidates.filter(candidate => candidate && typeof candidate.hex === 'string'
+      && candidate.hex.length <= 16384 && /^(?:[0-9a-f]{2})*$/i.test(candidate.hex)).slice(0, 30)
+    : [];
+  if (decoded.length) {
+    const section = add(root, 'section', undefined, 'crypto-flags');
+    add(section, 'h4', 'Decoded candidates — download bytes');
+    decoded.forEach((candidate, index) => {
+      const card = add(section, 'div', undefined, 'hit');
+      add(card, 'strong', 'Candidate ' + (index + 1));
+      add(card, 'small', [candidate.path?.join(' → '), String(candidate.text || '').slice(0, 180)].filter(Boolean).join(' · '));
+      const button = add(card, 'button', 'Download decoded bytes');
+      button.type = 'button';
+      button.addEventListener('click', () => downloadHexCandidate(candidate, filename));
+    });
+  }
+  const candidates = findCryptoCandidates(data);
+  if (candidates.length) {
+    const section = add(root, 'section', undefined, 'crypto-flags');
+    add(section, 'h4', 'Candidate flags / matches');
+    candidates.forEach((candidate, index) => {
+      const card = add(section, 'div', undefined, 'hit');
+      let value = candidate;
+      if (candidate && typeof candidate === 'object') {
+        value = candidate.flag ?? candidate.value ?? candidate.word ?? candidate.text ?? JSON.stringify(candidate);
+      }
+      add(card, 'strong', String(value ?? '(empty candidate)'));
+      if (candidate && typeof candidate === 'object') {
+        const evidence = Object.entries(candidate)
+          .filter(([key]) => !['flag', 'value', 'word', 'text'].includes(key))
+          .map(([key, item]) => key + ': ' + (typeof item === 'string' ? item : JSON.stringify(item)));
+        if (evidence.length) add(card, 'small', evidence.join(' · '));
+      } else if (candidates.length > 1) {
+        add(card, 'small', 'Result ' + (index + 1));
+      }
+    });
+  }
+  const details = add(root, 'details');
+  details.open = true;
+  add(details, 'summary', candidates.length ? 'Full response' : 'Response');
+  let output;
+  try {
+    output = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  } catch {
+    output = String(data);
+  }
+  if (output === undefined) output = String(data);
+  if (output.length > 100000) output = output.slice(0, 100000) + '\n… response display capped at 100,000 characters.';
+  add(details, 'pre', output);
+}
+async function submitCrypto(form, path, data, filename) {
+  const status = form.querySelector('.crypto-status');
+  const output = form.querySelector('.crypto-output');
+  const button = form.querySelector('button[type="submit"]');
+  if (form.dataset.busy === 'true') return;
+  form.dataset.busy = 'true';
+  button.disabled = true;
+  status.textContent = 'Working…';
+  output.replaceChildren();
+  try {
+    const result = await api(path, data);
+    renderCryptoResult(output, result, filename);
+    status.textContent = 'Request completed.';
+  } catch (error) {
+    status.textContent = 'Request failed: ' + error.message;
+    add(output, 'p', error.message, 'notice');
+  } finally {
+    form.dataset.busy = 'false';
+    button.disabled = false;
+  }
+}
+function bindCryptoForm(id, makeRequest) {
+  const form = $(id);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const data = makeRequest(new FormData(form));
+      submitCrypto(form, data.path, data.body, data.filename);
+    } catch (error) {
+      const status = form.querySelector('.crypto-status');
+      status.textContent = 'Check the input: ' + error.message;
+      form.querySelector('.crypto-output').replaceChildren();
+    }
+  });
 }
 function updateWorkload() {
   document.querySelectorAll('.tab').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.workload === workload)));
@@ -362,6 +561,28 @@ $('download').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+$('file-mode-button').onclick = () => setWorkbenchMode('file');
+$('crypto-mode-button').onclick = () => setWorkbenchMode('crypto');
+bindCryptoForm('decode-form', form => ({path: 'crypto', body: {
+  text: String(form.get('text')),
+  depth: Number(form.get('depth')),
+}, filename: String(form.get('filename') || 'decoded.bin')}));
+bindCryptoForm('rsa-form', form => ({path: 'rsa', body: {
+  n: String(form.get('n')).trim(), e: String(form.get('e')).trim(), c: String(form.get('c')).trim(),
+  p: String(form.get('p')).trim(), q: String(form.get('q')).trim(), other_n: String(form.get('other_n')).trim(),
+}}));
+bindCryptoForm('xor-form', form => ({path: 'xor', body: {
+  hex: compactHex(String(form.get('hex')), 'Ciphertext', 20000),
+  key: compactHex(String(form.get('key')), 'Key', 4096),
+}}));
+bindCryptoForm('vigenere-form', form => ({path: 'vigenere', body: {
+  text: String(form.get('text')), key: String(form.get('key')).trim(),
+}}));
+bindCryptoForm('hash-form', form => ({path: 'hash', body: {
+  target: String(form.get('target')).trim(),
+  algorithm: String(form.get('algorithm')),
+  words: String(form.get('words')),
+}}));
 async function loadInventory() {
   connecting = true;
   syncControls();
